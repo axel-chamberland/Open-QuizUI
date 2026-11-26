@@ -4136,6 +4136,19 @@ function renderMarkdown(text, mathReady) {
     (_, index) => protectedParts[Number(index)]
   );
 }
+function svgToMarkdown(svg) {
+  const copy = svg.cloneNode(true);
+  const original = svg.outerHTML;
+  let prefix = "SVG_TEXT_";
+  while (original.includes(prefix)) prefix += "_";
+  const labels = [];
+  const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const label = node.data.replace(/[&<>\[\]()*_`$|!~\\\r\n]/g, (char) => `&#${char.charCodeAt(0)};`);
+    node.data = `${prefix}${labels.push(label) - 1};`;
+  }
+  return copy.outerHTML.replace(/\r?\n/g, " ").replace(new RegExp(`${prefix}(\\d+);`, "g"), (_, index) => labels[index]);
+}
 function toMarkdown(text) {
   if (!text) return "";
   text = renderMarkdown(text, true);
@@ -4149,6 +4162,9 @@ function toMarkdown(text) {
       return "";
     }
     const tag = node.tagName.toLowerCase();
+    if (tag === "svg" && node.namespaceURI === "http://www.w3.org/2000/svg") {
+      return svgToMarkdown(node);
+    }
     const content = [...node.childNodes].map(convert).join("");
     switch (tag) {
       // Text formatting
