@@ -3848,11 +3848,11 @@ th {
                 />
               </label>
               <label class="editor-settings-toggle">
-                <span>Enable fuzz:</span>
+                <span>Fuzz:</span>
                 <input type="checkbox" id="editor-fsrs-enable-fuzz" />
               </label>
               <label class="editor-settings-toggle">
-                <span>Enable short-term scheduling:</span>
+                <span>Short-term scheduling:</span>
                 <input type="checkbox" id="editor-fsrs-enable-short-term" />
               </label>
             </div>
