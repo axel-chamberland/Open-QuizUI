@@ -2,14 +2,14 @@
 
 ## Fullscreen / Focus Mode
 
-Open-QuizUI includes a fullscreen/focus mode that hides the surrounding Open WebUI interface and gives the quiz more space.
+Open QuizUI includes a fullscreen/focus mode that hides the surrounding Open WebUI interface and gives the quiz more space.
 
-> **Note:** On iOS/iPadOS, fullscreen requires **"iframe Sandbox Allow Same Origin"** to be enabled in Open WebUI's interface settings when using WebKit. iOS and iPadOS WebKit do not support the standard fullscreen API for content embedded in an iframe, so this setting is required for Open-QuizUI's fullscreen mode to work. **If you must keep it off**, consider sideloading a Chromium or Gecko-based browser such as [Reynard Browser](https://github.com/minh-ton/reynard-browser).
+> **Note:** On iOS/iPadOS, fullscreen requires **"iframe Sandbox Allow Same Origin"** to be enabled in Open WebUI's interface settings when using WebKit. iOS and iPadOS WebKit do not support the standard fullscreen API for content embedded in an iframe, so this setting is required for Open QuizUI's fullscreen mode to work. **If you must keep it off**, consider sideloading a Chromium or Gecko-based browser such as [Reynard Browser](https://github.com/minh-ton/reynard-browser).
 
 
 ## Themes
 
-Open-QuizUI supports light and dark themes.
+Open QuizUI supports light and dark themes.
 
 
 ### Colour Scheme
@@ -64,6 +64,12 @@ The main variables are:
 * `--wrong_bg` — button background for incorrect answers
 
 You can use any valid CSS colour value, including hexadecimal, RGB, HSL, and `oklch()`.
+
+## Enhanced Code Blocks
+
+Enhanced Code Blocks use the [@profpowell/code-block](https://www.npmjs.com/package/@profpowell/code-block) component loaded from the jsDelivr CDN. It provides syntax highlighting, the language label, line numbers, the **Copy** button, and the HTML/SVG **Preview** button.
+
+The **Enhanced Code Blocks** (`enhanced_code_blocks`) valve controls this and is off by default. Turn it on to render code blocks with highlighting, controls, and preview; leave it off to render code blocks as plain `<pre><code>`. In the Action, each user can override the setting from their own valves.
 
 ## Other Settings
 

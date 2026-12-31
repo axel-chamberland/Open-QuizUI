@@ -3,6 +3,7 @@ import { initializeEvents } from "./ui/events.js";
 import { loadAppData } from "./persistence/app_data.js";
 import { loadStats } from "./persistence/stats.js";
 import { loadMathJax } from "./shared/mathjax.js";
+import { initializeCodeBlocks } from "./shared/code_block.js";
 import { state } from "./state.js";
 import { initHeightReporting } from "./ui/reportHeight.js";
 import {
@@ -16,7 +17,7 @@ import {
 
 const appData = loadAppData();
 
-export const ENABLE_MATHJAX = appData.enableMathJax;
+export const RENDER_LATEX = appData.renderLatex;
 export const quiz = appData.quiz;
 export const mode = appData.mode;
 
@@ -46,6 +47,11 @@ try {
 initializeState(quiz);
 
 state.srsQueueSize = appData.srsQueueSize;
+state.maxAttempts =
+  Number.isInteger(appData.maxAttempts) && appData.maxAttempts > 0
+    ? appData.maxAttempts
+    : 0;
+state.codeBlocks = appData.enhancedCodeBlocks === true;
 
 /*
  * FSRS scheduler parameters.
@@ -62,7 +68,7 @@ if (appData.srsConfig === undefined) {
 loadStats();
 
 async function initializeApp() {
-  await loadMathJax(ENABLE_MATHJAX);
+  await loadMathJax(RENDER_LATEX);
 
   if (state.mathReady && window.MathJax?.startup?.promise) {
     await window.MathJax.startup.promise;
@@ -70,6 +76,7 @@ async function initializeApp() {
 
   setQuizTitle(quiz.title);
   initializeEvents();
+  initializeCodeBlocks({ enabled: state.codeBlocks });
   initHeightReporting();
   updateQuestionCounts();
   updateQuestionNumbers();

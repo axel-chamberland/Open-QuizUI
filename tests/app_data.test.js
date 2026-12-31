@@ -12,7 +12,7 @@ import {
 
 const APP_DATA = {
   mode: "mcq",
-  enableMathJax: true,
+  renderLatex: true,
   srsQueueSize: 20,
   requestRetention: 0.9,
   srsOnLoad: false,

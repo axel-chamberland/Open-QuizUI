@@ -27,19 +27,39 @@ class Tools:
             default=True,
             description="Shuffle the order of choices",
         )
-        enable_mathjax: bool = Field(
+        render_latex: bool = Field(
             default=False,
+            title="Render LaTeX",
             description=(
-                "Disabled by default for privacy. Enable LaTeX/math rendering with MathJax. "
-                "Requires Internet access to load the MathJax library from a CDN. When disabled or"
-                "offline, LaTeX expressions are displayed as plain text."
+                "Disabled by default. Render LaTeX math with MathJax "
+                "(mathjax@3) via the jsDelivr CDN. Requires Internet access to load it. "
+                "When disabled or offline, TeX expressions are displayed as plain text."
             ),
         )
-        enable_explanations: bool = Field(
+        enhanced_code_blocks: bool = Field(
             default=False,
             description=(
-                "Instructs the model to include an explanations for each question."
-                "Disabled by default as it requires the models to generate extra content."
+                "Disabled by default. Enhance code blocks with @profpowell/code-block from "
+                "the jsDelivr CDN (syntax highlighting, Copy button, line numbers, collapse "
+                "and HTML/SVG preview). When disabled or offline, code blocks remain plain "
+                "text without syntax highlighting or controls."
+            ),
+        )
+        include_explanations: bool = Field(
+            default=False,
+            description=(
+                "Instructs the model to include an explanation for each question. "
+                "Disabled by default as it requires the model to generate extra content."
+            ),
+        )
+
+        max_attempts: int = Field(
+            default=0,
+            ge=0,
+            title="Maximum Attempts",
+            description=(
+                "Maximum wrong choices allowed before revealing the answer. "
+                "0 uses all choices but one."
             ),
         )
 
@@ -106,9 +126,13 @@ class Tools:
                 "the queue needs to be replenished."
             ),
         )
-        enable_spaced_repetition: bool = Field(
+        spaced_repetition: bool = Field(
             default=False,
-            description="Enable spaced repetition mode when the quiz loads.",
+            description=(
+                "Disabled by default. Start the quiz in spaced repetition mode when it "
+                "loads. Loads the FSRS scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; "
+                "requires Internet access."
+            ),
         )
 
     def __init__(self):
@@ -158,7 +182,7 @@ class Tools:
                 Generated quiz accessible to the user,
                 or an error message.
             """)
-            if valves.enable_explanations:
+            if valves.include_explanations:
                 doc += dedent("""
 
             Additional requirement:
@@ -171,7 +195,7 @@ class Tools:
 
         return object.__getattribute__(self, name)
 
-    async def generate_quiz(self, title, questions: list[dict]):
+    async def generate_quiz(self, title: str, questions: list[dict]):
         """
         Generate a multiple-choice quiz and display it to the user.
 
@@ -205,6 +229,9 @@ class Tools:
             Generated quiz accessible to the user,
             or an error message.
         """
+        if not isinstance(title, str):
+            return "The quiz title must be a string. Please retry with a text title."
+
         try:
             questions_and_answers, warnings = normalize_questions(
                 questions, self.valves.quiz_mode
@@ -269,7 +296,7 @@ class Tools:
             # Generate quiz
             content = wrap_html(
                 quiz,
-                self.valves.enable_mathjax,
+                self.valves.render_latex,
                 light_theme,
                 dark_theme,
                 "mcq"
@@ -277,7 +304,9 @@ class Tools:
                 else "flashcard",
                 self.valves.request_retention,
                 self.valves.spaced_repetition_queue_size,
-                self.valves.enable_spaced_repetition,
+                self.valves.spaced_repetition,
+                self.valves.enhanced_code_blocks,
+                self.valves.max_attempts,
             )
             return HTMLResponse(
                 content=content,
@@ -314,20 +343,56 @@ def _first_present(d: dict, keys, expected_type=None):
     return None
 
 
+BACKSLASH_MATH = r"\\\([^\r\n]*?\\\)|\\\[[\s\S]*?\\\]"
+
+# A fenced code block, from the opening fence to its matching closing fence.
+# The closing fence must be at least as long as the opening one, so a
+# shorter fence inside a longer block stays raw code.
+FENCED_CODE = (
+    r"(?P<fence>(?P<fence_marker>`{3,})[^\n]*\n"
+    r"[\s\S]*?^[ \t]*(?P=fence_marker)`*[^\S\n]*$)"
+)
+
+# An inline code span, delimited by matching runs of backticks so the
+# backticks of a longer fence are not paired off as empty spans.
+INLINE_CODE = r"(?<!`)(?P<ticks>`+)(?!`)[\s\S]*?(?<!`)(?P=ticks)(?!`)"
+INLINE_CODE_LINE = r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)"
+
+# Everything the Markdown conversion must leave untouched: fenced code,
+# inline code, math and escaped asterisks. The fence comes first so a
+# block holding backticks or dollars is not split by the inline patterns.
+PROTECTED_MARKDOWN = "|".join(
+    [
+        FENCED_CODE,  # ``` ... ```
+        INLINE_CODE,  # `...`
+        r"\$\$[\s\S]*?\$\$",  # $$ display math $$
+        r"\$(?!\$)[^\r\n]*?\$(?!\$)",  # $ inline math $
+        BACKSLASH_MATH,  # \( ... \) and \[ ... \]
+        r"(?<!\\)(?:\\\\)*\\\*",  # escaped asterisk
+    ]
+)
+
+
 def _markdown_to_html(text):
-    code = []
+    protected = []
 
     def protect(match):
-        code.append(match.group(0))
-        return f"\x00CODE{len(code) - 1}\x00"
+        if match.group("fence") is not None:
+            # Let Python-Markdown turn fences into code blocks itself, so the
+            # language and the escaping stay its job.
+            return match[0]
 
-    text = re.sub(r"`[^`]*`", protect, text)
-    text = markdown.markdown(text, extensions=["tables"])
+        value = match[0]
+        if value.endswith(r"\*"):
+            # Keep escaped asterisks literal in the frontend Markdown pass.
+            value = "\\" * ((len(value) - 2) // 2) + "&#42;"
+        protected.append(value)
+        return f"\x00CODE{len(protected) - 1}\x00"
 
-    for i, value in enumerate(code):
-        text = text.replace(f"\x00CODE{i}\x00", value)
+    text = re.sub(PROTECTED_MARKDOWN, protect, text, flags=re.MULTILINE)
+    text = markdown.markdown(text, extensions=["tables", "fenced_code"])
 
-    return text
+    return re.sub(r"\x00CODE(\d+)\x00", lambda match: protected[int(match[1])], text)
 
 
 def normalize_questions(questions, mode) -> tuple[list[dict], list[str]]:
@@ -581,10 +646,6 @@ def refers_to_other_options(
 
     patterns.extend(choice_reference_patterns)
 
-    for pattern in patterns:
-        if "previous" in pattern:
-            print(repr(pattern))
-            print(regex.search(pattern, text, regex.IGNORECASE))
     return any(regex.search(pattern, text, regex.IGNORECASE) for pattern in patterns)
 
 
@@ -595,12 +656,14 @@ def refers_to_other_options(
 
 def wrap_html(
     quiz,
-    enable_mathjax: bool,
+    render_latex: bool,
     light_theme="default_light",
     dark_theme="default_dark",
     default_mode="mcq",
     request_retention=0.9,
     spaced_repetition_queue_size=20,
-    enable_spaced_repetition: bool = False,
+    spaced_repetition: bool = False,
+    enhanced_code_blocks: bool = False,
+    max_attempts: int = 0,
 ):
     return "__HTML_PLACEHOLDER__"

@@ -438,10 +438,32 @@ export async function handleAnswer(index, button) {
     saveStats();
     state.wrongAnswerCount++;
 
-    if (state.wrongAnswerCount === state.currentQuestion.options.length - 1) {
+    const optionCount = state.currentQuestion.options.length;
+    const maxAttempts =
+      Number.isInteger(state.maxAttempts) && state.maxAttempts > 0
+        ? Math.min(state.maxAttempts, optionCount - 1)
+        : optionCount - 1;
+
+    if (state.wrongAnswerCount >= maxAttempts) {
       revealAnswer();
     }
   }
+}
+
+export function updateRevealButtons() {
+  const revealed = state.answerRevealed;
+  const label = revealed ? "Hide answer" : "Reveal answer";
+  const icon = revealed ? "#icon-hide" : "#icon-reveal";
+  const iconClass = revealed ? "lucide lucide-eye-off" : "lucide lucide-eye";
+
+  document.querySelectorAll(".reveal-button").forEach((button) => {
+    button.title = label;
+    button.setAttribute("aria-label", label);
+
+    const svg = button.querySelector("svg");
+    svg?.setAttribute("class", iconClass);
+    svg?.querySelector("use")?.setAttribute("href", icon);
+  });
 }
 
 export function revealAnswer() {
@@ -457,6 +479,7 @@ export function revealAnswer() {
   }
 
   document.body.classList.add("answer-revealed");
+  updateRevealButtons();
 
   if (document.getElementById("question-box").style.display === "none") {
     return;
@@ -467,6 +490,37 @@ export function revealAnswer() {
   const buttons = optionsContainer.querySelectorAll("button");
 
   buttons[state.currentQuestion.correct_index].classList.add("correct");
+}
+
+export function hideAnswer() {
+  if (!state.answerRevealed) {
+    return;
+  }
+
+  state.answerRevealed = false;
+
+  const questionArrayIndex = getCurrentQuestionArrayIndex();
+  const answeredCorrectly =
+    state.questionResults[questionArrayIndex] === CORRECT;
+
+  state.optionButtons.forEach((btn) => {
+    btn.classList.remove("correct");
+
+    if (!answeredCorrectly && !btn.classList.contains("wrong")) {
+      btn.disabled = false;
+    }
+  });
+
+  document.body.classList.remove("answer-revealed");
+  updateRevealButtons();
+}
+
+export function toggleAnswer() {
+  if (state.answerRevealed) {
+    hideAnswer();
+  } else {
+    revealAnswer();
+  }
 }
 
 export async function rateFSRS(rating) {
@@ -502,7 +556,9 @@ export function setQuizTitle(title) {
 }
 
 export function renderQuestion(questionText, question) {
+  state.answerRevealed = false;
   document.body.classList.remove("answer-revealed");
+  updateRevealButtons();
   questionText.innerHTML = renderMarkdown(question.question, state.mathReady);
 
   if (state.srs) {

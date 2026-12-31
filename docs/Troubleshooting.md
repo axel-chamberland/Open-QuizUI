@@ -24,13 +24,23 @@ If the quiz isn't appearing, check the following:
 
 If mathematical expressions are showing as plain text or not appearing correctly:
 
-1. **Check that MathJax is enabled** in the function/action settings.
-2. **Check the LaTeX syntax.** Make sure the expression uses valid LaTeX and the correct delimiters (for example, `$...$` for inline math or `$$...$$` for display math).
-3. **Check your network connection.** Open QuizUI loads MathJax from a CDN, so MathJax may fail to load if the CDN is blocked by your Wi-Fi, firewall, DNS filter, or browser extensions.
-4. **Reload the page** after enabling MathJax or changing any network settings.
+1. **Check that Render LaTeX (`render_latex`) is on** in the function/action settings.
+2. **Check the LaTeX syntax.** Make sure the expression uses valid LaTeX and the correct delimiters (for example, `$...$` or `\(...\)` for inline math, and `$$...$$` or `\[...\]` for display math).
+3. **Check your network connection.** Open QuizUI loads MathJax (`mathjax@3`) from the jsDelivr CDN, so MathJax may fail to load if the CDN is blocked by your Wi-Fi, firewall, DNS filter, or browser extensions.
+4. **Reload the page** after turning on Render LaTeX or changing any network settings.
 5. If it still doesn't work, **open your browser's developer console** (`F12` → **Console**) and check for errors mentioning `MathJax`, the CDN, or blocked network requests.
 
-If MathJax works on other websites but not in Open QuizUI, make sure MathJax is enabled and try disabling browser extensions that may block external scripts.
+If MathJax works on other websites but not in Open QuizUI, make sure Render LaTeX (`render_latex`) is on and try disabling browser extensions that may block external scripts.
+
+## Enhanced Code Blocks show no highlighting, Copy or Preview
+
+Enhanced Code Blocks use `@profpowell/code-block`, loaded from the jsDelivr CDN.
+
+1. **Check that Enhanced Code Blocks (`enhanced_code_blocks`) is on** in the function/tool settings (or your user valves); it is off by default.
+2. **Check your network connection.** The component is loaded from jsDelivr; if the CDN is blocked or you are offline, code blocks fall back to plain `<pre><code>` without highlighting, Copy or Preview.
+3. **Preview only appears for HTML/SVG blocks.** Other languages still get syntax highlighting, line numbers and Copy.
+4. **Reload the quiz** after changing the setting or network.
+5. If it still doesn't work, **check the browser console** (`F12` → **Console**) for errors mentioning `@profpowell/code-block` or jsDelivr.
 
 ## Fullscreen isn't working
 

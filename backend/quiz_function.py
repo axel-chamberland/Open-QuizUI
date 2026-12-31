@@ -26,18 +26,38 @@ class Action:
             default=True,
             description="Shuffle the order of choices",
         )
-        enable_mathjax: bool = Field(
+        render_latex: bool = Field(
+            default=False,
+            title="Render LaTeX",
+            description=(
+                "Disabled by default. Render LaTeX math with MathJax "
+                "(mathjax@3) via the jsDelivr CDN. Requires Internet access to load it. "
+                "When disabled or offline, TeX expressions are displayed as plain text."
+            ),
+        )
+        enhanced_code_blocks: bool = Field(
             default=False,
             description=(
-                "Disabled by default for privacy. Enable LaTeX/math rendering with MathJax. "
-                "Requires Internet access to load the MathJax library from a CDN. When disabled or"
-                "offline, LaTeX expressions are displayed as plain text."
+                "Disabled by default. Enhance code blocks with @profpowell/code-block from "
+                "the jsDelivr CDN (syntax highlighting, Copy button, line numbers, collapse "
+                "and HTML/SVG preview). When disabled or offline, code blocks remain plain "
+                "text without syntax highlighting or controls."
             ),
         )
 
-        enable_explanations: bool = Field(
+        include_explanations: bool = Field(
             default=True,
             description="Attempt to include an explanation for each question if one exists",
+        )
+
+        max_attempts: int = Field(
+            default=0,
+            ge=0,
+            title="Maximum Attempts",
+            description=(
+                "Maximum wrong choices allowed before revealing the answer. "
+                "0 uses all choices but one."
+            ),
         )
 
         strip_references: bool = Field(
@@ -147,9 +167,13 @@ class Action:
                 "the queue needs to be replenished."
             ),
         )
-        enable_spaced_repetition: bool = Field(
+        spaced_repetition: bool = Field(
             default=False,
-            description="Enable spaced repetition mode when the quiz loads.",
+            description=(
+                "Disabled by default. Start the quiz in spaced repetition mode when it "
+                "loads. Loads the FSRS scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; "
+                "requires Internet access."
+            ),
         )
 
     # Settings each user changes for themselves, in the Valves section of
@@ -162,18 +186,38 @@ class Action:
             default=True,
             description="Shuffle the order of choices",
         )
-        enable_mathjax: bool = Field(
+        render_latex: bool = Field(
+            default=False,
+            title="Render LaTeX",
+            description=(
+                "Disabled by default. Render LaTeX math with MathJax "
+                "(mathjax@3) via the jsDelivr CDN. Requires Internet access to load it. "
+                "When disabled or offline, TeX expressions are displayed as plain text."
+            ),
+        )
+        enhanced_code_blocks: bool = Field(
             default=False,
             description=(
-                "Disabled by default for privacy. Enable LaTeX/math rendering with MathJax. "
-                "Requires Internet access to load the MathJax library from a CDN. When disabled or"
-                "offline, LaTeX expressions are displayed as plain text."
+                "Disabled by default. Enhance code blocks with @profpowell/code-block from "
+                "the jsDelivr CDN (syntax highlighting, Copy button, line numbers, collapse "
+                "and HTML/SVG preview). When disabled or offline, code blocks remain plain "
+                "text without syntax highlighting or controls."
             ),
         )
 
-        enable_explanations: bool = Field(
+        include_explanations: bool = Field(
             default=True,
             description="Attempt to include an explanation for each question if one exists",
+        )
+
+        max_attempts: int = Field(
+            default=0,
+            ge=0,
+            title="Maximum Attempts",
+            description=(
+                "Maximum wrong choices allowed before revealing the answer. "
+                "0 uses all choices but one."
+            ),
         )
 
         strip_references: bool = Field(
@@ -283,9 +327,13 @@ class Action:
                 "the queue needs to be replenished."
             ),
         )
-        enable_spaced_repetition: bool = Field(
+        spaced_repetition: bool = Field(
             default=False,
-            description="Enable spaced repetition mode when the quiz loads.",
+            description=(
+                "Disabled by default. Start the quiz in spaced repetition mode when it "
+                "loads. Loads the FSRS scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; "
+                "requires Internet access."
+            ),
         )
 
     def __init__(self):
@@ -359,7 +407,7 @@ class Action:
             try:
                 title, questions = parse_quiz(
                     text,
-                    valves.enable_explanations,
+                    valves.include_explanations,
                     valves.question_pattern,
                     valves.answer_pattern,
                     valves.choice_pattern,
@@ -375,7 +423,7 @@ class Action:
                 try:
                     title, questions = parse_flashcards(
                         text,
-                        valves.enable_explanations,
+                        valves.include_explanations,
                         valves.question_pattern,
                         valves.answer_pattern,
                         valves.flashcard_format,
@@ -424,7 +472,7 @@ class Action:
             # Generate quiz
             content = wrap_html(
                 quiz,
-                valves.enable_mathjax,
+                valves.render_latex,
                 light_theme,
                 dark_theme,
                 "mcq"
@@ -432,7 +480,9 @@ class Action:
                 else "flashcard",
                 valves.request_retention,
                 valves.spaced_repetition_queue_size,
-                valves.enable_spaced_repetition,
+                valves.spaced_repetition,
+                valves.enhanced_code_blocks,
+                valves.max_attempts,
             )
 
             return HTMLResponse(
@@ -471,7 +521,13 @@ class NoQuestionsFound(ValueError):
 # This needs polishing, as some could be redundant.
 # \*{0,2} is used to allow bold characters.
 # Asterix could also be stripped them from lines to simplify the regex.
+ANSWER_HEADING = r"^[ \t]*#{1,6}[ \t]+\d+[.)][ \t]+({CHOICE_PATTERN})(?=[ \t]+—)"
+ANSWER_TABLE_ROW = (
+    r"^\|\s*\*{0,2}\d+\*{0,2}\s*\|\s*\*{0,2}({CHOICE_PATTERN})\*{0,2}[^|\n]*(?=\|)"
+)
+
 ANSWER_PATTERNS = [
+    ANSWER_HEADING,
     # Numbered list: 1. B
     r"^\s*\*{0,2}\d+\s*\*{0,2}\s*[\.\):-]\s*\*{0,2}({CHOICE_PATTERN})\*{0,2}(?=\s*(?:,|$))",
     # Numbered list: 1. B (less strict)
@@ -487,7 +543,7 @@ ANSWER_PATTERNS = [
     # Adding a space as option:
     r"\b\d+\s*\*{0,2}\s*[-.):\s]\s*\*{0,2}\s*({CHOICE_PATTERN})\s*\)?(?=\s*(?:\||,|$|\s+\d+\s*[-.):\s]))",
     # In Table
-    r"^\|\s*\*{0,2}\d+\*{0,2}\s*\|\s*\*{0,2}({CHOICE_PATTERN})\*{0,2}[^|\n]*(?=\|)",
+    ANSWER_TABLE_ROW,
     # Numbered list with trailing text: 1. **B** (Vertices and edges) [1]
     # Excludes numbered questions containing '?'
     r"^\s*\*{0,2}\d+\s*\*{0,2}\s*[\.\):-]\s*\*{0,2}({CHOICE_PATTERN})\*{0,2}(?=\s+[^?\n]+$)",
@@ -510,7 +566,7 @@ def parse_quiz(
     # Parse questions
     # -------------------------
 
-    questions, question_lines = question_parser(lines)
+    questions, question_lines = question_parser(lines, question_pattern, choice_pattern)
 
     # -------------------------{CHOICE_PATTERN}
     # Attempt to Infer Title
@@ -584,6 +640,9 @@ def question_parser(
         ),
         regex.IGNORECASE,
     )
+    answer_heading_re = regex.compile(
+        ANSWER_HEADING.replace("{CHOICE_PATTERN}", choice_pattern)
+    )
 
     questions = []
     question_lines = []
@@ -609,6 +668,11 @@ def question_parser(
             )
 
     for line_no, line in enumerate(lines):
+        if answer_heading_re.match(line):
+            finish_question()
+            current_question = None
+            continue
+
         question_match = question_re.match(line) if line else None
 
         if question_match:
@@ -631,7 +695,7 @@ def question_parser(
         choice_match = choice_re.match(line)
 
         if choice_match:
-            value = clean_text(choice_match.group(2), False)
+            value = clean_text(choice_match.group(2))
             current_question["options"].append(value)
 
             # Fallback only.
@@ -857,7 +921,7 @@ def build_flashcard(heading, body, label_re, explanations=True):
         if not label_match:
             continue
 
-        answer = clean_text(label_match.group(1), False)
+        answer = clean_text(label_match.group(1))
 
         if not answer:
             return None
@@ -899,7 +963,7 @@ def build_flashcard(heading, body, label_re, explanations=True):
         answer = paragraphs[1] if len(paragraphs) > 1 else ""
         rest = paragraphs[2:]
 
-    answer = clean_text(answer, False)
+    answer = clean_text(answer)
 
     question = question.strip()
 
@@ -971,7 +1035,7 @@ def flashcard_table_parser(lines, explanations=True):
                 continue
 
             question = row[0].strip()
-            answer = clean_text(row[1], False)
+            answer = clean_text(row[1])
 
             if not question or not answer:
                 continue
@@ -1313,14 +1377,31 @@ def answer_parser(
             # Start immediately after the current answer.
             start = answer_match.end()
 
-            explanation = text[start:end].strip()
+            explanation = text[start:end]
+            if pattern == ANSWER_TABLE_ROW:
+                explanation = split_table_row(explanation.split("\n", 1)[0])[0]
+            elif explanation.strip() in {",", "|"}:
+                continue
+            else:
+                explanation = explanation.removeprefix(")")
+                if text[answer_match.start(1) - 2 : answer_match.start(1)] == "**" and (
+                    answer_match.end() == answer_match.end(1)
+                ):
+                    first_line, newline, rest = explanation.partition("\n")
+                    explanation = first_line.replace("**", "", 1) + newline + rest
+                explanation = re.sub(r"^[^\S\r\n]*—", "", explanation).strip()
             # If this is the last answer in an answer key, don't consume
             # unrelated text after the explanation.
             is_last_answer = i == len(answer_matches) - 1
 
             if is_last_answer:
+                separator = r"\n[ \t]*(?:---[ \t]*(?=\n|$)|#{1,6}[ \t]+)"
+                if pattern != ANSWER_HEADING:
+                    # Keep multi-paragraph explanations; only stop at a
+                    # larger blank gap that separates trailing chatter.
+                    separator += r"|\n(?:[ \t]*\n){2,}"
                 explanation = re.split(
-                    r"\n\s*\n",
+                    separator,
                     explanation,
                     maxsplit=1,
                 )[0].strip()
@@ -1385,18 +1466,13 @@ def clean_message(text: str, strip_refs: bool, strip_end_brackets: bool):
     )
 
     # Protect fenced code blocks first.
-    text = re.sub(
-        r"```[\s\S]*?```",
-        protect,
-        text,
-    )
+    text = re.sub(FENCED_CODE, protect, text, flags=re.MULTILINE)
 
     # Protect inline code spans.
-    text = re.sub(
-        r"`[^`\n]*`",
-        protect,
-        text,
-    )
+    text = re.sub(INLINE_CODE_LINE, protect, text)
+
+    # Keep display math intact when stripping trailing bracketed hints.
+    text = re.sub(BACKSLASH_MATH, protect, text)
 
     # Remove reference-style link definitions: [id]: url
     if strip_refs:
@@ -1440,175 +1516,86 @@ def clean_message(text: str, strip_refs: bool, strip_end_brackets: bool):
     return text.strip().replace("\r", "")
 
 
-def _remove_unmatched_delimiters(text: str) -> str:
-    """Remove unmatched (), [], {} delimiters without touching valid pairs."""
-    pairs = {")": "(", "]": "[", "}": "{"}
-    openings = set(pairs.values())
-
-    stack: list[tuple[str, int]] = []
-    remove: set[int] = set()
-
-    for i, char in enumerate(text):
-        if char in openings:
-            stack.append((char, i))
-
-        elif char in pairs:
-            if stack and stack[-1][0] == pairs[char]:
-                stack.pop()
-            else:
-                remove.add(i)
-
-    # Anything left open was unmatched.
-    remove.update(i for _, i in stack)
-
-    if not remove:
+def clean_text(text: str) -> str:
+    text = re.sub(r"(?:^|\n[ \t]*\n)[ \t]*---$", "", text.strip()).rstrip()
+    if not text.startswith("*"):
         return text
 
-    return "".join(char for i, char in enumerate(text) if i not in remove)
+    # Check leading asterisks on the first line so emphasis on later lines
+    # cannot be mistaken for a closing marker.
+    first_line = re.split(r"[\r\n]", text, maxsplit=1)[0]
 
-
-def _remove_unmatched_bold(text: str) -> str:
-    """
-    Remove unmatched ** markers.
-
-    IMPORTANT:
-    Single '*' is never touched, because it may be valid Markdown
-    such as *Why:*.
-    """
-    markers = list(re.finditer(r"\*\*", text))
-
-    if len(markers) % 2 == 0:
+    # Keep a lone "*" as-is. Whitespace after "*" can start a Markdown list item.
+    if first_line == "*" or first_line[1].isspace():
         return text
 
-    # Pair markers from left to right. The final marker is unmatched.
-    marker = markers[-1]
+    unescaped = re.sub(r"\\.", "x", first_line)
+    if unescaped.endswith("\\"):
+        return text
 
-    return text[: marker.start()] + text[marker.end() :]
+    stars = unescaped.count("*")
+    if stars == 1:
+        return text[1:]
 
-
-def _normalize_bullet(text: str) -> str:
-    """
-    Convert a malformed Markdown bullet:
-
-        * *Why:* Venus...
-
-    into:
-
-        - *Why:* Venus...
-
-    The *Why:* emphasis is preserved.
-    """
-    return re.sub(
-        r"(?m)^([ \t]*)\*[ \t]+(\*[^*\r\n]+\*)",
-        r"\1- \2",
-        text,
-    )
-
-
-def clean_text(text: str, add_period=True) -> str:
-    text = text.strip()
-
-    while True:
-        previous = text
-
-        # Remove terminal punctuation temporarily so wrappers
-        body = text
-        suffix = ""
-
-        while body and body[-1] in ".!?;:":
-            suffix = body[-1] + suffix
-            body = body[:-1].rstrip()
-
-        # Remove obvious artifacts at the outermost beginning.
-        body = re.sub(
-            r"^(?:\*\*|[,)\]}>|]+)\s*",
-            "",
-            body,
-        ).strip()
-
-        # Remove wrappers ONLY when they surround the entire remaining text
-        wrappers = (
-            ('"', '"'),
-            ("(", ")"),
-            ("[", "]"),
-            ("{", "}"),
-            ("**", "**"),
-        )
-
-        for opening, closing in wrappers:
-            if (
-                len(body) >= len(opening) + len(closing)
-                and body.startswith(opening)
-                and body.endswith(closing)
-            ):
-                body = body[len(opening) : -len(closing)].strip()
-                break
-
-        text = body + suffix
-
-        # Remove unmatched brackets anywhere in the text.
-        cleaned = _remove_unmatched_delimiters(text)
-
-        if cleaned != text:
-            text = cleaned
-            continue
-
-        # Remove unmatched ** anywhere in the text.
-        cleaned = _remove_unmatched_bold(text)
-
-        if cleaned != text:
-            text = cleaned
-            continue
-
-        # Normalize malformed Markdown bullets.
-        cleaned = _normalize_bullet(text)
-
-        if cleaned != text:
-            text = cleaned
-            continue
-
-        # Nothing changed -> all recursive cleanup is finished.
-        if text == previous:
-            break
-
-    # Remove a trailing Markdown table delimiter.
-    text = re.sub(r"\s*\|\s*$", "", text).strip()
-
-    # If nothing but punctuation/whitespace remains, there is no explanation.
-    if not re.search(r"[^\W_]", text, re.UNICODE):
-        return ""
-
-    # Add terminal punctuation.
-    if add_period:
-        lines = []
-
-        for line in text.splitlines():
-            line = line.rstrip()
-
-            if line and line[-1] not in ".!?;:)]}":
-                line += "."
-
-            lines.append(line)
-
-        text = "\n".join(lines).strip()
+    marker = "**" if first_line.startswith("**") else "*"
+    if first_line == text and stars == 2 * len(marker) and unescaped.endswith(marker):
+        inner = text[len(marker) : -len(marker)]
+        if inner and inner == inner.strip():
+            return inner
 
     return text
+
+
+BACKSLASH_MATH = r"\\\([^\r\n]*?\\\)|\\\[[\s\S]*?\\\]"
+
+# A fenced code block, from the opening fence to its matching closing fence.
+# The closing fence must be at least as long as the opening one, so a
+# shorter fence inside a longer block stays raw code.
+FENCED_CODE = (
+    r"(?P<fence>(?P<fence_marker>`{3,})[^\n]*\n"
+    r"[\s\S]*?^[ \t]*(?P=fence_marker)`*[^\S\n]*$)"
+)
+
+# An inline code span, delimited by matching runs of backticks so the
+# backticks of a longer fence are not paired off as empty spans.
+INLINE_CODE = r"(?<!`)(?P<ticks>`+)(?!`)[\s\S]*?(?<!`)(?P=ticks)(?!`)"
+INLINE_CODE_LINE = r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)"
+
+# Everything the Markdown conversion must leave untouched: fenced code,
+# inline code, math and escaped asterisks. The fence comes first so a
+# block holding backticks or dollars is not split by the inline patterns.
+PROTECTED_MARKDOWN = "|".join(
+    [
+        FENCED_CODE,  # ``` ... ```
+        INLINE_CODE,  # `...`
+        r"\$\$[\s\S]*?\$\$",  # $$ display math $$
+        r"\$(?!\$)[^\r\n]*?\$(?!\$)",  # $ inline math $
+        BACKSLASH_MATH,  # \( ... \) and \[ ... \]
+        r"(?<!\\)(?:\\\\)*\\\*",  # escaped asterisk
+    ]
+)
 
 
 def _markdown_to_html(text):
-    code = []
+    protected = []
 
     def protect(match):
-        code.append(match.group(0))
-        return f"\x00CODE{len(code) - 1}\x00"
+        if match.group("fence") is not None:
+            # Let Python-Markdown turn fences into code blocks itself, so the
+            # language and the escaping stay its job.
+            return match[0]
 
-    text = re.sub(r"`[^`]*`", protect, text)
-    text = markdown.markdown(text, extensions=["tables"])
+        value = match[0]
+        if value.endswith(r"\*"):
+            # Keep escaped asterisks literal in the frontend Markdown pass.
+            value = "\\" * ((len(value) - 2) // 2) + "&#42;"
+        protected.append(value)
+        return f"\x00CODE{len(protected) - 1}\x00"
 
-    for i, value in enumerate(code):
-        text = text.replace(f"\x00CODE{i}\x00", value)
+    text = re.sub(PROTECTED_MARKDOWN, protect, text, flags=re.MULTILINE)
+    text = markdown.markdown(text, extensions=["tables", "fenced_code"])
 
-    return text
+    return re.sub(r"\x00CODE(\d+)\x00", lambda match: protected[int(match[1])], text)
 
 
 # =========================
@@ -1756,10 +1743,6 @@ def refers_to_other_options(
 
     patterns.extend(choice_reference_patterns)
 
-    for pattern in patterns:
-        if "previous" in pattern:
-            print(repr(pattern))
-            print(regex.search(pattern, text, regex.IGNORECASE))
     return any(regex.search(pattern, text, regex.IGNORECASE) for pattern in patterns)
 
 
@@ -1770,12 +1753,14 @@ def refers_to_other_options(
 
 def wrap_html(
     quiz,
-    enable_mathjax: bool,
+    render_latex: bool,
     light_theme="default_light",
     dark_theme="default_dark",
     default_mode="mcq",
     request_retention=0.9,
     spaced_repetition_queue_size=20,
-    enable_spaced_repetition: bool = False,
+    spaced_repetition: bool = False,
+    enhanced_code_blocks: bool = False,
+    max_attempts: int = 0,
 ):
     return "__HTML_PLACEHOLDER__"

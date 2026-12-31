@@ -44,13 +44,11 @@ vi.mock("../frontend/src/srs.js", async () => {
 document.documentElement.innerHTML =
   indexHtml.match(/<html[^>]*>([\s\S]*)<\/html>/i)?.[1] ?? indexHtml;
 
-const { openEditor, saveEdit } = await import(
-  "../frontend/src/rendering/editor.js"
-);
+const { openEditor, saveEdit } =
+  await import("../frontend/src/rendering/editor.js");
 
-const { saveLocalEdit } = await import(
-  "../frontend/src/persistence/quiz_edits.js"
-);
+const { saveLocalEdit } =
+  await import("../frontend/src/persistence/quiz_edits.js");
 
 const { initSRS } = await import("../frontend/src/srs.js");
 
@@ -94,6 +92,7 @@ describe("saveEdit with the additional settings", () => {
 
     state.srs = true;
     state.srsQueueSize = 20;
+    state.maxAttempts = 0;
     state.questionSRSQueue = [];
 
     openEditor();
@@ -138,5 +137,28 @@ describe("saveEdit with the additional settings", () => {
 
     expect(initSRS).not.toHaveBeenCalled();
     expect(state.srsQueueSize).toBe(5);
+  });
+
+  it("saves the maximum attempts per quiz", async () => {
+    saveLocalEdit.mockReturnValue(false);
+
+    document.getElementById("editor-max-attempts").value = "1";
+
+    await saveEdit();
+
+    expect(state.maxAttempts).toBe(1);
+    expect(
+      JSON.parse(localStorage.getItem("appDataOverrides_test-quiz")),
+    ).toMatchObject({ maxAttempts: 1 });
+  });
+
+  it("rejects a non-positive maximum attempts value", async () => {
+    document.getElementById("editor-max-attempts").value = "0";
+
+    await saveEdit();
+
+    expect(promptMessage()).toContain("Invalid Additional Settings");
+    expect(state.maxAttempts).toBe(0);
+    expect(saveLocalEdit).not.toHaveBeenCalled();
   });
 });

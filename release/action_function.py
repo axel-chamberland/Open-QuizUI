@@ -115,18 +115,38 @@ class Action:
             default=True,
             description="Shuffle the order of choices",
         )
-        enable_mathjax: bool = Field(
+        render_latex: bool = Field(
+            default=False,
+            title="Render LaTeX",
+            description=(
+                "Disabled by default. Render LaTeX math with MathJax "
+                "(mathjax@3) via the jsDelivr CDN. Requires Internet access to load it. "
+                "When disabled or offline, TeX expressions are displayed as plain text."
+            ),
+        )
+        enhanced_code_blocks: bool = Field(
             default=False,
             description=(
-                "Disabled by default for privacy. Enable LaTeX/math rendering with MathJax. "
-                "Requires Internet access to load the MathJax library from a CDN. When disabled or"
-                "offline, LaTeX expressions are displayed as plain text."
+                "Disabled by default. Enhance code blocks with @profpowell/code-block from "
+                "the jsDelivr CDN (syntax highlighting, Copy button, line numbers, collapse "
+                "and HTML/SVG preview). When disabled or offline, code blocks remain plain "
+                "text without syntax highlighting or controls."
             ),
         )
 
-        enable_explanations: bool = Field(
+        include_explanations: bool = Field(
             default=True,
             description="Attempt to include an explanation for each question if one exists",
+        )
+
+        max_attempts: int = Field(
+            default=0,
+            ge=0,
+            title="Maximum Attempts",
+            description=(
+                "Maximum wrong choices allowed before revealing the answer. "
+                "0 uses all choices but one."
+            ),
         )
 
         strip_references: bool = Field(
@@ -236,9 +256,13 @@ class Action:
                 "the queue needs to be replenished."
             ),
         )
-        enable_spaced_repetition: bool = Field(
+        spaced_repetition: bool = Field(
             default=False,
-            description="Enable spaced repetition mode when the quiz loads.",
+            description=(
+                "Disabled by default. Start the quiz in spaced repetition mode when it "
+                "loads. Loads the FSRS scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; "
+                "requires Internet access."
+            ),
         )
 
     # Settings each user changes for themselves, in the Valves section of
@@ -251,18 +275,38 @@ class Action:
             default=True,
             description="Shuffle the order of choices",
         )
-        enable_mathjax: bool = Field(
+        render_latex: bool = Field(
+            default=False,
+            title="Render LaTeX",
+            description=(
+                "Disabled by default. Render LaTeX math with MathJax "
+                "(mathjax@3) via the jsDelivr CDN. Requires Internet access to load it. "
+                "When disabled or offline, TeX expressions are displayed as plain text."
+            ),
+        )
+        enhanced_code_blocks: bool = Field(
             default=False,
             description=(
-                "Disabled by default for privacy. Enable LaTeX/math rendering with MathJax. "
-                "Requires Internet access to load the MathJax library from a CDN. When disabled or"
-                "offline, LaTeX expressions are displayed as plain text."
+                "Disabled by default. Enhance code blocks with @profpowell/code-block from "
+                "the jsDelivr CDN (syntax highlighting, Copy button, line numbers, collapse "
+                "and HTML/SVG preview). When disabled or offline, code blocks remain plain "
+                "text without syntax highlighting or controls."
             ),
         )
 
-        enable_explanations: bool = Field(
+        include_explanations: bool = Field(
             default=True,
             description="Attempt to include an explanation for each question if one exists",
+        )
+
+        max_attempts: int = Field(
+            default=0,
+            ge=0,
+            title="Maximum Attempts",
+            description=(
+                "Maximum wrong choices allowed before revealing the answer. "
+                "0 uses all choices but one."
+            ),
         )
 
         strip_references: bool = Field(
@@ -372,9 +416,13 @@ class Action:
                 "the queue needs to be replenished."
             ),
         )
-        enable_spaced_repetition: bool = Field(
+        spaced_repetition: bool = Field(
             default=False,
-            description="Enable spaced repetition mode when the quiz loads.",
+            description=(
+                "Disabled by default. Start the quiz in spaced repetition mode when it "
+                "loads. Loads the FSRS scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; "
+                "requires Internet access."
+            ),
         )
 
     def __init__(self):
@@ -448,7 +496,7 @@ class Action:
             try:
                 title, questions = parse_quiz(
                     text,
-                    valves.enable_explanations,
+                    valves.include_explanations,
                     valves.question_pattern,
                     valves.answer_pattern,
                     valves.choice_pattern,
@@ -464,7 +512,7 @@ class Action:
                 try:
                     title, questions = parse_flashcards(
                         text,
-                        valves.enable_explanations,
+                        valves.include_explanations,
                         valves.question_pattern,
                         valves.answer_pattern,
                         valves.flashcard_format,
@@ -513,7 +561,7 @@ class Action:
             # Generate quiz
             content = wrap_html(
                 quiz,
-                valves.enable_mathjax,
+                valves.render_latex,
                 light_theme,
                 dark_theme,
                 "mcq"
@@ -521,7 +569,9 @@ class Action:
                 else "flashcard",
                 valves.request_retention,
                 valves.spaced_repetition_queue_size,
-                valves.enable_spaced_repetition,
+                valves.spaced_repetition,
+                valves.enhanced_code_blocks,
+                valves.max_attempts,
             )
 
             return HTMLResponse(
@@ -560,7 +610,13 @@ class NoQuestionsFound(ValueError):
 # This needs polishing, as some could be redundant.
 # \*{0,2} is used to allow bold characters.
 # Asterix could also be stripped them from lines to simplify the regex.
+ANSWER_HEADING = r"^[ \t]*#{1,6}[ \t]+\d+[.)][ \t]+({CHOICE_PATTERN})(?=[ \t]+—)"
+ANSWER_TABLE_ROW = (
+    r"^\|\s*\*{0,2}\d+\*{0,2}\s*\|\s*\*{0,2}({CHOICE_PATTERN})\*{0,2}[^|\n]*(?=\|)"
+)
+
 ANSWER_PATTERNS = [
+    ANSWER_HEADING,
     # Numbered list: 1. B
     r"^\s*\*{0,2}\d+\s*\*{0,2}\s*[\.\):-]\s*\*{0,2}({CHOICE_PATTERN})\*{0,2}(?=\s*(?:,|$))",
     # Numbered list: 1. B (less strict)
@@ -576,7 +632,7 @@ ANSWER_PATTERNS = [
     # Adding a space as option:
     r"\b\d+\s*\*{0,2}\s*[-.):\s]\s*\*{0,2}\s*({CHOICE_PATTERN})\s*\)?(?=\s*(?:\||,|$|\s+\d+\s*[-.):\s]))",
     # In Table
-    r"^\|\s*\*{0,2}\d+\*{0,2}\s*\|\s*\*{0,2}({CHOICE_PATTERN})\*{0,2}[^|\n]*(?=\|)",
+    ANSWER_TABLE_ROW,
     # Numbered list with trailing text: 1. **B** (Vertices and edges) [1]
     # Excludes numbered questions containing '?'
     r"^\s*\*{0,2}\d+\s*\*{0,2}\s*[\.\):-]\s*\*{0,2}({CHOICE_PATTERN})\*{0,2}(?=\s+[^?\n]+$)",
@@ -599,7 +655,7 @@ def parse_quiz(
     # Parse questions
     # -------------------------
 
-    questions, question_lines = question_parser(lines)
+    questions, question_lines = question_parser(lines, question_pattern, choice_pattern)
 
     # -------------------------{CHOICE_PATTERN}
     # Attempt to Infer Title
@@ -673,6 +729,9 @@ def question_parser(
         ),
         regex.IGNORECASE,
     )
+    answer_heading_re = regex.compile(
+        ANSWER_HEADING.replace("{CHOICE_PATTERN}", choice_pattern)
+    )
 
     questions = []
     question_lines = []
@@ -698,6 +757,11 @@ def question_parser(
             )
 
     for line_no, line in enumerate(lines):
+        if answer_heading_re.match(line):
+            finish_question()
+            current_question = None
+            continue
+
         question_match = question_re.match(line) if line else None
 
         if question_match:
@@ -720,7 +784,7 @@ def question_parser(
         choice_match = choice_re.match(line)
 
         if choice_match:
-            value = clean_text(choice_match.group(2), False)
+            value = clean_text(choice_match.group(2))
             current_question["options"].append(value)
 
             # Fallback only.
@@ -946,7 +1010,7 @@ def build_flashcard(heading, body, label_re, explanations=True):
         if not label_match:
             continue
 
-        answer = clean_text(label_match.group(1), False)
+        answer = clean_text(label_match.group(1))
 
         if not answer:
             return None
@@ -988,7 +1052,7 @@ def build_flashcard(heading, body, label_re, explanations=True):
         answer = paragraphs[1] if len(paragraphs) > 1 else ""
         rest = paragraphs[2:]
 
-    answer = clean_text(answer, False)
+    answer = clean_text(answer)
 
     question = question.strip()
 
@@ -1060,7 +1124,7 @@ def flashcard_table_parser(lines, explanations=True):
                 continue
 
             question = row[0].strip()
-            answer = clean_text(row[1], False)
+            answer = clean_text(row[1])
 
             if not question or not answer:
                 continue
@@ -1402,14 +1466,31 @@ def answer_parser(
             # Start immediately after the current answer.
             start = answer_match.end()
 
-            explanation = text[start:end].strip()
+            explanation = text[start:end]
+            if pattern == ANSWER_TABLE_ROW:
+                explanation = split_table_row(explanation.split("\n", 1)[0])[0]
+            elif explanation.strip() in {",", "|"}:
+                continue
+            else:
+                explanation = explanation.removeprefix(")")
+                if text[answer_match.start(1) - 2 : answer_match.start(1)] == "**" and (
+                    answer_match.end() == answer_match.end(1)
+                ):
+                    first_line, newline, rest = explanation.partition("\n")
+                    explanation = first_line.replace("**", "", 1) + newline + rest
+                explanation = re.sub(r"^[^\S\r\n]*—", "", explanation).strip()
             # If this is the last answer in an answer key, don't consume
             # unrelated text after the explanation.
             is_last_answer = i == len(answer_matches) - 1
 
             if is_last_answer:
+                separator = r"\n[ \t]*(?:---[ \t]*(?=\n|$)|#{1,6}[ \t]+)"
+                if pattern != ANSWER_HEADING:
+                    # Keep multi-paragraph explanations; only stop at a
+                    # larger blank gap that separates trailing chatter.
+                    separator += r"|\n(?:[ \t]*\n){2,}"
                 explanation = re.split(
-                    r"\n\s*\n",
+                    separator,
                     explanation,
                     maxsplit=1,
                 )[0].strip()
@@ -1474,18 +1555,13 @@ def clean_message(text: str, strip_refs: bool, strip_end_brackets: bool):
     )
 
     # Protect fenced code blocks first.
-    text = re.sub(
-        r"```[\s\S]*?```",
-        protect,
-        text,
-    )
+    text = re.sub(FENCED_CODE, protect, text, flags=re.MULTILINE)
 
     # Protect inline code spans.
-    text = re.sub(
-        r"`[^`\n]*`",
-        protect,
-        text,
-    )
+    text = re.sub(INLINE_CODE_LINE, protect, text)
+
+    # Keep display math intact when stripping trailing bracketed hints.
+    text = re.sub(BACKSLASH_MATH, protect, text)
 
     # Remove reference-style link definitions: [id]: url
     if strip_refs:
@@ -1529,175 +1605,86 @@ def clean_message(text: str, strip_refs: bool, strip_end_brackets: bool):
     return text.strip().replace("\r", "")
 
 
-def _remove_unmatched_delimiters(text: str) -> str:
-    """Remove unmatched (), [], {} delimiters without touching valid pairs."""
-    pairs = {")": "(", "]": "[", "}": "{"}
-    openings = set(pairs.values())
-
-    stack: list[tuple[str, int]] = []
-    remove: set[int] = set()
-
-    for i, char in enumerate(text):
-        if char in openings:
-            stack.append((char, i))
-
-        elif char in pairs:
-            if stack and stack[-1][0] == pairs[char]:
-                stack.pop()
-            else:
-                remove.add(i)
-
-    # Anything left open was unmatched.
-    remove.update(i for _, i in stack)
-
-    if not remove:
+def clean_text(text: str) -> str:
+    text = re.sub(r"(?:^|\n[ \t]*\n)[ \t]*---$", "", text.strip()).rstrip()
+    if not text.startswith("*"):
         return text
 
-    return "".join(char for i, char in enumerate(text) if i not in remove)
+    # Check leading asterisks on the first line so emphasis on later lines
+    # cannot be mistaken for a closing marker.
+    first_line = re.split(r"[\r\n]", text, maxsplit=1)[0]
 
-
-def _remove_unmatched_bold(text: str) -> str:
-    """
-    Remove unmatched ** markers.
-
-    IMPORTANT:
-    Single '*' is never touched, because it may be valid Markdown
-    such as *Why:*.
-    """
-    markers = list(re.finditer(r"\*\*", text))
-
-    if len(markers) % 2 == 0:
+    # Keep a lone "*" as-is. Whitespace after "*" can start a Markdown list item.
+    if first_line == "*" or first_line[1].isspace():
         return text
 
-    # Pair markers from left to right. The final marker is unmatched.
-    marker = markers[-1]
+    unescaped = re.sub(r"\\.", "x", first_line)
+    if unescaped.endswith("\\"):
+        return text
 
-    return text[: marker.start()] + text[marker.end() :]
+    stars = unescaped.count("*")
+    if stars == 1:
+        return text[1:]
 
-
-def _normalize_bullet(text: str) -> str:
-    """
-    Convert a malformed Markdown bullet:
-
-        * *Why:* Venus...
-
-    into:
-
-        - *Why:* Venus...
-
-    The *Why:* emphasis is preserved.
-    """
-    return re.sub(
-        r"(?m)^([ \t]*)\*[ \t]+(\*[^*\r\n]+\*)",
-        r"\1- \2",
-        text,
-    )
-
-
-def clean_text(text: str, add_period=True) -> str:
-    text = text.strip()
-
-    while True:
-        previous = text
-
-        # Remove terminal punctuation temporarily so wrappers
-        body = text
-        suffix = ""
-
-        while body and body[-1] in ".!?;:":
-            suffix = body[-1] + suffix
-            body = body[:-1].rstrip()
-
-        # Remove obvious artifacts at the outermost beginning.
-        body = re.sub(
-            r"^(?:\*\*|[,)\]}>|]+)\s*",
-            "",
-            body,
-        ).strip()
-
-        # Remove wrappers ONLY when they surround the entire remaining text
-        wrappers = (
-            ('"', '"'),
-            ("(", ")"),
-            ("[", "]"),
-            ("{", "}"),
-            ("**", "**"),
-        )
-
-        for opening, closing in wrappers:
-            if (
-                len(body) >= len(opening) + len(closing)
-                and body.startswith(opening)
-                and body.endswith(closing)
-            ):
-                body = body[len(opening) : -len(closing)].strip()
-                break
-
-        text = body + suffix
-
-        # Remove unmatched brackets anywhere in the text.
-        cleaned = _remove_unmatched_delimiters(text)
-
-        if cleaned != text:
-            text = cleaned
-            continue
-
-        # Remove unmatched ** anywhere in the text.
-        cleaned = _remove_unmatched_bold(text)
-
-        if cleaned != text:
-            text = cleaned
-            continue
-
-        # Normalize malformed Markdown bullets.
-        cleaned = _normalize_bullet(text)
-
-        if cleaned != text:
-            text = cleaned
-            continue
-
-        # Nothing changed -> all recursive cleanup is finished.
-        if text == previous:
-            break
-
-    # Remove a trailing Markdown table delimiter.
-    text = re.sub(r"\s*\|\s*$", "", text).strip()
-
-    # If nothing but punctuation/whitespace remains, there is no explanation.
-    if not re.search(r"[^\W_]", text, re.UNICODE):
-        return ""
-
-    # Add terminal punctuation.
-    if add_period:
-        lines = []
-
-        for line in text.splitlines():
-            line = line.rstrip()
-
-            if line and line[-1] not in ".!?;:)]}":
-                line += "."
-
-            lines.append(line)
-
-        text = "\n".join(lines).strip()
+    marker = "**" if first_line.startswith("**") else "*"
+    if first_line == text and stars == 2 * len(marker) and unescaped.endswith(marker):
+        inner = text[len(marker) : -len(marker)]
+        if inner and inner == inner.strip():
+            return inner
 
     return text
+
+
+BACKSLASH_MATH = r"\\\([^\r\n]*?\\\)|\\\[[\s\S]*?\\\]"
+
+# A fenced code block, from the opening fence to its matching closing fence.
+# The closing fence must be at least as long as the opening one, so a
+# shorter fence inside a longer block stays raw code.
+FENCED_CODE = (
+    r"(?P<fence>(?P<fence_marker>`{3,})[^\n]*\n"
+    r"[\s\S]*?^[ \t]*(?P=fence_marker)`*[^\S\n]*$)"
+)
+
+# An inline code span, delimited by matching runs of backticks so the
+# backticks of a longer fence are not paired off as empty spans.
+INLINE_CODE = r"(?<!`)(?P<ticks>`+)(?!`)[\s\S]*?(?<!`)(?P=ticks)(?!`)"
+INLINE_CODE_LINE = r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)"
+
+# Everything the Markdown conversion must leave untouched: fenced code,
+# inline code, math and escaped asterisks. The fence comes first so a
+# block holding backticks or dollars is not split by the inline patterns.
+PROTECTED_MARKDOWN = "|".join(
+    [
+        FENCED_CODE,  # ``` ... ```
+        INLINE_CODE,  # `...`
+        r"\$\$[\s\S]*?\$\$",  # $$ display math $$
+        r"\$(?!\$)[^\r\n]*?\$(?!\$)",  # $ inline math $
+        BACKSLASH_MATH,  # \( ... \) and \[ ... \]
+        r"(?<!\\)(?:\\\\)*\\\*",  # escaped asterisk
+    ]
+)
 
 
 def _markdown_to_html(text):
-    code = []
+    protected = []
 
     def protect(match):
-        code.append(match.group(0))
-        return f"\x00CODE{len(code) - 1}\x00"
+        if match.group("fence") is not None:
+            # Let Python-Markdown turn fences into code blocks itself, so the
+            # language and the escaping stay its job.
+            return match[0]
 
-    text = re.sub(r"`[^`]*`", protect, text)
-    text = markdown.markdown(text, extensions=["tables"])
+        value = match[0]
+        if value.endswith(r"\*"):
+            # Keep escaped asterisks literal in the frontend Markdown pass.
+            value = "\\" * ((len(value) - 2) // 2) + "&#42;"
+        protected.append(value)
+        return f"\x00CODE{len(protected) - 1}\x00"
 
-    for i, value in enumerate(code):
-        text = text.replace(f"\x00CODE{i}\x00", value)
+    text = re.sub(PROTECTED_MARKDOWN, protect, text, flags=re.MULTILINE)
+    text = markdown.markdown(text, extensions=["tables", "fenced_code"])
 
-    return text
+    return re.sub(r"\x00CODE(\d+)\x00", lambda match: protected[int(match[1])], text)
 
 
 # =========================
@@ -1845,10 +1832,6 @@ def refers_to_other_options(
 
     patterns.extend(choice_reference_patterns)
 
-    for pattern in patterns:
-        if "previous" in pattern:
-            print(repr(pattern))
-            print(regex.search(pattern, text, regex.IGNORECASE))
     return any(regex.search(pattern, text, regex.IGNORECASE) for pattern in patterns)
 
 
@@ -1859,33 +1842,39 @@ def refers_to_other_options(
 
 def wrap_html(
     quiz,
-    enable_mathjax: bool,
+    render_latex: bool,
     light_theme="default_light",
     dark_theme="default_dark",
     default_mode="mcq",
     request_retention=0.9,
     spaced_repetition_queue_size=20,
-    enable_spaced_repetition: bool = False,
+    spaced_repetition: bool = False,
+    enhanced_code_blocks: bool = False,
+    max_attempts: int = 0,
 ):
 
     import json
 
     payload = {
-        "enableMathJax": bool(enable_mathjax),
+        "renderLatex": bool(render_latex),
+        "enhancedCodeBlocks": bool(enhanced_code_blocks),
         "mode": default_mode,
         "srsQueueSize": spaced_repetition_queue_size,
         "requestRetention": request_retention,
-        "srsOnLoad": bool(enable_spaced_repetition),
+        "maxAttempts": int(max_attempts),
+        "srsOnLoad": bool(spaced_repetition),
         "quiz": quiz,
     }
 
-    app_data = json.dumps(payload, ensure_ascii=False)
-
-    return (
-        HTML_TEMPLATE
-        .replace("__APP_DATA__", app_data)
-        .replace("__LIGHT_THEME__", light_theme)
-        .replace("__DARK_THEME__", dark_theme)
+    replacements = {
+        "__APP_DATA__": json.dumps(payload, ensure_ascii=False),
+        "__LIGHT_THEME__": light_theme,
+        "__DARK_THEME__": dark_theme,
+    }
+    return regex.sub(
+        "|".join(replacements),
+        lambda match: replacements[match.group()],
+        HTML_TEMPLATE,
     )
 
 
@@ -1921,6 +1910,83 @@ HTML_TEMPLATE = r"""<!doctype html>
 * {
   box-sizing: border-box;
   font-family: inherit;
+}
+
+pre {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0.75em 0;
+  padding: 0.75em 1em;
+  overflow-x: auto;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  text-align: start;
+  color: var(--text, currentColor);
+  white-space: pre;
+}
+
+pre code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+
+:not(pre) > code {
+  padding: 0.12em 0.35em;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.code-block-shell {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0.75em 0;
+}
+
+.code-block-shell code-block {
+  display: block;
+  --cb-margin: 0;
+  --cb-bg: var(--bg);
+  --cb-code-bg: var(--bg);
+  --cb-header-bg: var(--btn);
+  --cb-text-color: var(--text);
+  --cb-label-color: color-mix(in srgb, currentColor 70%, transparent);
+  --cb-filename-color: var(--text);
+  --cb-border-color: color-mix(in srgb, currentColor 25%, transparent);
+  --cb-button-bg: var(--btn);
+  --cb-button-color: var(--text);
+  --cb-button-border: var(--cb-border-color);
+  --cb-button-padding: 0;
+  --cb-button-radius: 0.25rem;
+  --cb-button-hover-bg: color-mix(in srgb, currentColor 10%, var(--btn));
+  --cb-button-hover-border: var(--cb-border-color);
+  --cb-button-hover-color: var(--text);
+  --cb-action-button-hover-bg: color-mix(
+    in srgb,
+    currentColor 10%,
+    transparent
+  );
+  --cb-focus-color: var(--border);
+  --cb-line-numbers-bg: color-mix(in srgb, currentColor 4%, transparent);
+  --cb-line-numbers-color: color-mix(in srgb, currentColor 45%, transparent);
+  --cb-expand-bg: var(--btn);
+  --cb-expand-color: var(--text);
+  --cb-expand-hover-bg: color-mix(in srgb, currentColor 10%, var(--btn));
+  --cb-scrollbar-track: transparent;
+  --cb-scrollbar-thumb: color-mix(in srgb, currentColor 25%, transparent);
+  --cb-comment: color-mix(in srgb, #868e96 80%, currentColor);
+  --cb-keyword: color-mix(in srgb, #e03131 72%, currentColor);
+  --cb-number: color-mix(in srgb, #d9480f 72%, currentColor);
+  --cb-string: color-mix(in srgb, #2b8a3e 72%, currentColor);
+  --cb-function: color-mix(in srgb, #9c36b5 72%, currentColor);
+  --cb-attribute: color-mix(in srgb, #d9480f 72%, currentColor);
+  --cb-meta: color-mix(in srgb, #d9480f 72%, currentColor);
+  --cb-builtin: color-mix(in srgb, #e03131 72%, currentColor);
+  --cb-tag: color-mix(in srgb, #e03131 72%, currentColor);
 }
 
 body {
@@ -2108,6 +2174,10 @@ button:disabled {
 
   text-align: center;
   font-size: 1.1rem;
+}
+
+:is(:fullscreen, .pseudo-fullscreen-active) .flashcard-question {
+  margin-top: 1em;
 }
 
 .flashcard-explanation {
@@ -3048,8 +3118,20 @@ th {
   <body class="app-loading">
     <svg style="display: none">
       <symbol id="icon-reveal" viewBox="0 0 24 24">
-        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" />
-        <circle cx="12" cy="12" r="2.5" />
+        <path
+          d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+        />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="icon-hide" viewBox="0 0 24 24">
+        <path
+          d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"
+        />
+        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+        <path
+          d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"
+        />
+        <path d="m2 2 20 20" />
       </symbol>
       <symbol id="icon-fullscreen" viewBox="0 0 24 24">
         <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
@@ -3078,10 +3160,36 @@ th {
         stroke-linecap="round"
         stroke-linejoin="round"
       >
-        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+        <rect x="8" y="8" width="14" height="14" rx="2" ry="2"></rect>
         <path
-          d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+          d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
         ></path>
+      </symbol>
+      <symbol
+        id="icon-check"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M20 6 9 17l-5-5"></path>
+      </symbol>
+      <symbol
+        id="icon-alert"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+        ></path>
+        <path d="M12 9v4"></path>
+        <path d="M12 17h.01"></path>
       </symbol>
 
       <symbol
@@ -3288,7 +3396,21 @@ th {
             title="Reveal answer"
             aria-label="Reveal answer"
           >
-            <svg><use href="#icon-reveal"></use></svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-eye"
+              aria-hidden="true"
+            >
+              <use href="#icon-reveal"></use>
+            </svg>
           </button>
           <button
             class="timer-toggle-button"
@@ -3431,7 +3553,21 @@ th {
             title="Reveal answer"
             aria-label="Reveal answer"
           >
-            <svg><use href="#icon-reveal"></use></svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-eye"
+              aria-hidden="true"
+            >
+              <use href="#icon-reveal"></use>
+            </svg>
           </button>
 
           <button
@@ -3708,6 +3844,25 @@ th {
             Additional Settings
           </summary>
           <div class="editor-section">
+            <p class="editor-section-title">Answering</p>
+            <div class="editor-settings">
+              <label>
+                <span>Maximum attempts:</span>
+                <input
+                  type="number"
+                  id="editor-max-attempts"
+                  min="1"
+                  step="1"
+                  placeholder="All but one"
+                />
+              </label>
+            </div>
+            <p class="editor-section-hint">
+              Wrong choices allowed before revealing the answer. Leave empty for
+              all but one.
+            </p>
+          </div>
+          <div class="editor-section">
             <p class="editor-section-title">Review Scheduling (FSRS)</p>
             <div class="editor-settings">
               <label>
@@ -3739,11 +3894,11 @@ th {
                 />
               </label>
               <label class="editor-settings-toggle">
-                <span>Enable fuzz:</span>
+                <span>Fuzz:</span>
                 <input type="checkbox" id="editor-fsrs-enable-fuzz" />
               </label>
               <label class="editor-settings-toggle">
-                <span>Enable short-term scheduling:</span>
+                <span>Short-term scheduling:</span>
                 <input type="checkbox" id="editor-fsrs-enable-short-term" />
               </label>
             </div>
@@ -3957,23 +4112,24 @@ function appendStoredQuestions(edits) {
 }
 function removeLocalEdit(index) {
   const key = getQuizEditsKey(state.quizStorageKey);
-  let edits;
   try {
-    edits = JSON.parse(localStorage.getItem(key)) || {};
+    const edits = JSON.parse(localStorage.getItem(key)) || {};
+    delete edits[index];
+    if (Object.keys(edits).length === 0) {
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, JSON.stringify(edits));
+    }
+    return true;
   } catch {
     return false;
   }
-  delete edits[index];
-  if (Object.keys(edits).length === 0) {
-    localStorage.removeItem(key);
-  } else {
-    localStorage.setItem(key, JSON.stringify(edits));
-  }
-  return true;
 }
 function removeAllLocalEdits() {
-  const key = getQuizEditsKey(state.quizStorageKey);
-  localStorage.removeItem(key);
+  try {
+    localStorage.removeItem(getQuizEditsKey(state.quizStorageKey));
+  } catch {
+  }
 }
 function removeLocalEditAndShift(index) {
   const key = getQuizEditsKey(state.quizStorageKey);
@@ -4049,9 +4205,11 @@ var WRONG = 2;
 var SKIPPED = 3;
 var state = {
   mathReady: false,
+  codeBlocks: false,
   quiz: null,
   mode: null,
   wrongAnswerCount: 0,
+  maxAttempts: 0,
   optionButtons: [],
   currentQuestion: null,
   answerRevealed: false,
@@ -4147,17 +4305,40 @@ function initializeState(quiz2) {
 }
 
 // frontend/src/shared/markdown.js
-function renderMath(text, mathReady) {
-  if (!text) return "";
-  return text.replace(/\$(.+?)\$/g, (match, expr) => {
-    if (mathReady) {
-      return match;
-    }
-    return `<code>${expr}</code>`;
-  });
-}
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;");
+}
+var CODE_BLOCK_HTML = /<pre\b[^>]*>\s*<code\b[^>]*>[\s\S]*?<\/code>\s*<\/pre>/g;
+var CODE_BLOCK_BODY = /(<code\b[^>]*>)([\s\S]*?)(<\/code>)/;
+var CODE_FENCE = /^(`{3,})([\w+-]*)[^\S\n]*\n([\s\S]*?)^[ \t]*\1`*[^\S\n]*$/gm;
+var INLINE_CODE = /(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g;
+var PARAGRAPH_WITH_CODE = /<p>([\s\S]*?)<\/p>/g;
+var CODE_BLOCK = /(<pre\b[^>]*>[\s\S]*?<\/pre>)/g;
+function needsEscaping(body) {
+  return body.includes("<");
+}
+function codeBlockHtml(block) {
+  return block.replace(
+    CODE_BLOCK_BODY,
+    (_, opening, body, closing) => opening + (needsEscaping(body) ? escapeHtml(body) : body) + closing
+  );
+}
+function fencedCodeHtml(language, content) {
+  const className = language ? ` class="language-${language}"` : "";
+  return `<pre><code${className}>${escapeHtml(content)}</code></pre>`;
+}
+function codeLanguage(code) {
+  return code?.className.match(/(?:^|\s)language-([\w+-]+)/)?.[1] || "";
+}
+function hoistCodeBlocks(html) {
+  return html.replace(PARAGRAPH_WITH_CODE, (paragraph, inner) => {
+    if (!inner.includes("<pre")) return paragraph;
+    return inner.split(CODE_BLOCK).map((part, index) => {
+      if (index % 2) return part;
+      const text = part.trim();
+      return text ? `<p>${text}</p>` : "";
+    }).join("");
+  });
 }
 function renderMarkdown(text, mathReady) {
   if (!text) return "";
@@ -4168,15 +4349,27 @@ function renderMarkdown(text, mathReady) {
     return `\uE000${index}\uE001`;
   }
   text = text.replace(
-    /```(?:[^\n`]*)\n([\s\S]*?)```/g,
-    (_, content) => protect(`<pre><code>${escapeHtml(content)}</code></pre>`)
+    CODE_BLOCK_HTML,
+    (block) => protect(codeBlockHtml(block))
   );
   text = text.replace(
-    /`([^`]*?)`/g,
-    (_, content) => protect(`<code>${escapeHtml(content)}</code>`)
+    CODE_FENCE,
+    (_, fence, language, content) => protect(fencedCodeHtml(language, content))
   );
-  text = text.replace(/\$\$[\s\S]*?\$\$/g, protect);
-  text = text.replace(/\$(?!\$)[\s\S]*?\$(?!\$)/g, protect);
+  text = text.replace(
+    INLINE_CODE,
+    (_, ticks, content) => protect(`<code>${escapeHtml(content)}</code>`)
+  );
+  text = text.replace(
+    /\$\$[\s\S]*?\$\$|\$(?!\$)[^\r\n]*?\$(?!\$)|\\\([^\r\n]*?\\\)|\\\[[\s\S]*?\\\]/g,
+    (match) => {
+      if (mathReady) return protect(escapeHtml(match));
+      const delimiterLength = match.startsWith("$") && !match.startsWith("$$") ? 1 : 2;
+      return protect(
+        `<code>${escapeHtml(match.slice(delimiterLength, -delimiterLength))}</code>`
+      );
+    }
+  );
   const voidElements = /* @__PURE__ */ new Set([
     "area",
     "base",
@@ -4213,12 +4406,31 @@ function renderMarkdown(text, mathReady) {
       return match.replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
   );
-  text = text.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>").replace(/\*(.*?)\*/g, "<i>$1</i>");
   text = text.replace(
+    /(?<!\\)((?:\\\\)*)\\\*/g,
+    (_, slashes) => protect("\\".repeat(slashes.length / 2) + "&#42;")
+  ).replace(/\*\*(.*?)\*\*/g, "<b>$1</b>").replace(/\*(.*?)\*/g, "<i>$1</i>");
+  const html = text.replace(
     /\uE000(\d+)\uE001/g,
     (_, index) => protectedParts[Number(index)]
   );
-  return renderMath(text, mathReady);
+  return hoistCodeBlocks(html);
+}
+function svgToMarkdown(svg) {
+  const copy = svg.cloneNode(true);
+  const original = svg.outerHTML;
+  let prefix = "SVG_TEXT_";
+  while (original.includes(prefix)) prefix += "_";
+  const labels = [];
+  const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const label = node.data.replace(
+      /[&<>\[\]()*_`$|!~\\\r\n]/g,
+      (char) => `&#${char.charCodeAt(0)};`
+    );
+    node.data = `${prefix}${labels.push(label) - 1};`;
+  }
+  return copy.outerHTML.replace(/\r?\n/g, " ").replace(new RegExp(`${prefix}(\\d+);`, "g"), (_, index) => labels[index]);
 }
 function toMarkdown(text) {
   if (!text) return "";
@@ -4233,6 +4445,9 @@ function toMarkdown(text) {
       return "";
     }
     const tag = node.tagName.toLowerCase();
+    if (tag === "svg" && node.namespaceURI === "http://www.w3.org/2000/svg") {
+      return svgToMarkdown(node);
+    }
     const content = [...node.childNodes].map(convert).join("");
     switch (tag) {
       // Text formatting
@@ -4290,25 +4505,27 @@ function toMarkdown(text) {
       case "pre": {
         const code = node.querySelector(":scope > code");
         const value = code ? code.textContent : node.textContent;
+        const language = codeLanguage(code);
+        const content2 = value.replace(/\n+$/, "");
+        const backtickRuns = content2.match(/`+/g) || [];
+        const fenceLength = Math.max(
+          3,
+          ...backtickRuns.map((run) => run.length + 1)
+        );
+        const fence = "`".repeat(fenceLength);
         return `
 
-\`\`\`
-${value.replace(/\n+$/, "")}
-\`\`\`
+${fence}${language}
+${content2}
+${fence}
 
 `;
       }
       // Lists
       case "ul":
-        return "\n\n" + [...node.children].filter(
-          (child) => child.tagName.toLowerCase() === "li"
-        ).map((child) => `- ${convert(child).trim()}`).join("\n") + "\n\n";
+        return "\n\n" + [...node.children].filter((child) => child.tagName.toLowerCase() === "li").map((child) => `- ${convert(child).trim()}`).join("\n") + "\n\n";
       case "ol":
-        return "\n\n" + [...node.children].filter(
-          (child) => child.tagName.toLowerCase() === "li"
-        ).map(
-          (child, index) => `${index + 1}. ${convert(child).trim()}`
-        ).join("\n") + "\n\n";
+        return "\n\n" + [...node.children].filter((child) => child.tagName.toLowerCase() === "li").map((child, index) => `${index + 1}. ${convert(child).trim()}`).join("\n") + "\n\n";
       case "li":
         return content;
       // Tables
@@ -4342,14 +4559,14 @@ ${"#".repeat(level)} ${content.trim()}
     }
   }
   function convertTable(table) {
-    const rows = [...table.querySelectorAll(":scope > tbody > tr, :scope > tr")];
+    const rows = [
+      ...table.querySelectorAll(":scope > tbody > tr, :scope > tr")
+    ];
     if (!rows.length) {
       return "";
     }
     const data = rows.map(
-      (row) => [...row.children].filter(
-        (cell) => ["th", "td"].includes(cell.tagName.toLowerCase())
-      ).map(
+      (row) => [...row.children].filter((cell) => ["th", "td"].includes(cell.tagName.toLowerCase())).map(
         (cell) => convert(cell).trim().replace(/\|/g, "\\|").replace(/\n+/g, " ")
       )
     );
@@ -4361,15 +4578,9 @@ ${"#".repeat(level)} ${content.trim()}
       { length: columnCount },
       (_, i) => data[0][i] || ""
     );
-    const separator = Array.from(
-      { length: columnCount },
-      () => "---"
-    );
+    const separator = Array.from({ length: columnCount }, () => "---");
     const body = data.slice(1).map(
-      (row) => Array.from(
-        { length: columnCount },
-        (_, i) => row[i] || ""
-      )
+      (row) => Array.from({ length: columnCount }, (_, i) => row[i] || "")
     );
     return [
       "",
@@ -4383,8 +4594,8 @@ ${"#".repeat(level)} ${content.trim()}
 }
 
 // frontend/src/shared/mathjax.js
-function loadMathJax(enabled) {
-  if (!enabled) {
+function loadMathJax(enabled2) {
+  if (!enabled2) {
     state.mathReady = false;
     Promise.resolve(false);
     return;
@@ -5408,10 +5619,25 @@ async function handleAnswer(index, button) {
     }
     saveStats();
     state.wrongAnswerCount++;
-    if (state.wrongAnswerCount === state.currentQuestion.options.length - 1) {
+    const optionCount = state.currentQuestion.options.length;
+    const maxAttempts = Number.isInteger(state.maxAttempts) && state.maxAttempts > 0 ? Math.min(state.maxAttempts, optionCount - 1) : optionCount - 1;
+    if (state.wrongAnswerCount >= maxAttempts) {
       revealAnswer();
     }
   }
+}
+function updateRevealButtons() {
+  const revealed = state.answerRevealed;
+  const label = revealed ? "Hide answer" : "Reveal answer";
+  const icon2 = revealed ? "#icon-hide" : "#icon-reveal";
+  const iconClass = revealed ? "lucide lucide-eye-off" : "lucide lucide-eye";
+  document.querySelectorAll(".reveal-button").forEach((button) => {
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    const svg = button.querySelector("svg");
+    svg?.setAttribute("class", iconClass);
+    svg?.querySelector("use")?.setAttribute("href", icon2);
+  });
 }
 function revealAnswer() {
   state.answerRevealed = true;
@@ -5422,12 +5648,36 @@ function revealAnswer() {
     saveStats();
   }
   document.body.classList.add("answer-revealed");
+  updateRevealButtons();
   if (document.getElementById("question-box").style.display === "none") {
     return;
   }
   const optionsContainer = document.getElementById("options");
   const buttons = optionsContainer.querySelectorAll("button");
   buttons[state.currentQuestion.correct_index].classList.add("correct");
+}
+function hideAnswer() {
+  if (!state.answerRevealed) {
+    return;
+  }
+  state.answerRevealed = false;
+  const questionArrayIndex = getCurrentQuestionArrayIndex();
+  const answeredCorrectly = state.questionResults[questionArrayIndex] === CORRECT;
+  state.optionButtons.forEach((btn) => {
+    btn.classList.remove("correct");
+    if (!answeredCorrectly && !btn.classList.contains("wrong")) {
+      btn.disabled = false;
+    }
+  });
+  document.body.classList.remove("answer-revealed");
+  updateRevealButtons();
+}
+function toggleAnswer() {
+  if (state.answerRevealed) {
+    hideAnswer();
+  } else {
+    revealAnswer();
+  }
 }
 async function rateFSRS(rating) {
   if (!state.answerRevealed) {
@@ -5453,7 +5703,9 @@ function setQuizTitle(title) {
   });
 }
 function renderQuestion(questionText, question) {
+  state.answerRevealed = false;
   document.body.classList.remove("answer-revealed");
+  updateRevealButtons();
   questionText.innerHTML = renderMarkdown(question.question, state.mathReady);
   if (state.srs) {
     updateSRSCounts();
@@ -5504,11 +5756,11 @@ function switchMode() {
 }
 async function toggleSRS() {
   if (!state.srs) {
-    const initialized = await initSRS(
+    const initialized2 = await initSRS(
       state.quizStorageKey,
       state.currentQuestionIndex
     );
-    if (!initialized) {
+    if (!initialized2) {
       showAlert(
         "Unable to load the FSRS library from the CDN. If it is not already cached, an internet connection is required. Please check your connection and try again."
       );
@@ -5539,8 +5791,10 @@ function downloadQuizHTML() {
   );
   const appData2 = {
     mode: state.mode,
-    enableMathJax: state.mathReady,
+    renderLatex: state.mathReady,
+    enhancedCodeBlocks: state.codeBlocks,
     quiz: { ...state.quiz, questions },
+    maxAttempts: state.maxAttempts,
     // srs appdata
     srsOnLoad: state.srs,
     srsQueueSize: state.srsQueueSize,
@@ -6167,7 +6421,9 @@ function openEditor() {
 var additionalSettingsSnapshot = null;
 function getEditorSettingsValues() {
   const edit = (id) => document.getElementById(id);
+  const maxAttemptsValue = edit("editor-max-attempts").value.trim();
   return {
+    maxAttempts: maxAttemptsValue === "" ? 0 : parseInt(maxAttemptsValue, 10),
     srsQueueSize: parseInt(edit("editor-srs-queue-size").value, 10),
     srsConfig: {
       request_retention: parseFloat(
@@ -6184,6 +6440,7 @@ function getEditorSettingsValues() {
 }
 function loadAdditionalSettings() {
   const config = state.srsConfig;
+  document.getElementById("editor-max-attempts").value = state.maxAttempts > 0 ? state.maxAttempts : "";
   document.getElementById("editor-srs-queue-size").value = state.srsQueueSize;
   document.getElementById("editor-fsrs-request-retention").value = config.request_retention;
   document.getElementById("editor-fsrs-maximum-interval").value = config.maximum_interval;
@@ -6224,9 +6481,12 @@ function validateAdditionalSettings() {
   );
   const intervalInput = document.getElementById("editor-fsrs-maximum-interval");
   const queueInput = document.getElementById("editor-srs-queue-size");
+  const maxAttemptsInput = document.getElementById("editor-max-attempts");
   const retention = parseFloat(retentionInput.value);
   const maximumInterval = parseInt(intervalInput.value, 10);
   const queueSize = parseInt(queueInput.value, 10);
+  const maxAttemptsRaw = maxAttemptsInput.value.trim();
+  const maxAttempts = maxAttemptsRaw === "" ? 0 : parseInt(maxAttemptsRaw, 10);
   let valid = true;
   const check = (input, condition) => {
     input.classList.remove("input-error");
@@ -6244,9 +6504,13 @@ function validateAdditionalSettings() {
     Number.isInteger(maximumInterval) && maximumInterval >= 1
   );
   check(queueInput, Number.isInteger(queueSize) && queueSize >= 1);
+  check(
+    maxAttemptsInput,
+    maxAttemptsRaw === "" || Number.isInteger(maxAttempts) && maxAttempts >= 1
+  );
   if (!valid) {
     showAlert(
-      "Invalid Additional Settings: request retention must be between 0 and 1, and the other values must be positive integers."
+      "Invalid Additional Settings: request retention must be between 0 and 1, and the other values must be positive integers (Maximum attempts may be left empty)."
     );
   }
   return valid;
@@ -6343,10 +6607,12 @@ function applyAdditionalSettings() {
   const settingsChanged = JSON.stringify(values) !== additionalSettingsSnapshot;
   setSRSConfig(values.srsConfig);
   state.srsQueueSize = values.srsQueueSize;
+  state.maxAttempts = values.maxAttempts;
   if (settingsChanged) {
     saveAppDataOverrides(state.quizStorageKey, {
       srsConfig: { ...state.srsConfig },
-      srsQueueSize: state.srsQueueSize
+      srsQueueSize: state.srsQueueSize,
+      maxAttempts: state.maxAttempts
     });
   }
   return settingsChanged;
@@ -6502,7 +6768,7 @@ function exitPseudoFullscreen() {
 // frontend/src/ui/events.js
 function initializeEvents() {
   document.querySelectorAll(".reveal-button").forEach((button) => {
-    button.addEventListener("click", revealAnswer);
+    button.addEventListener("click", toggleAnswer);
   });
   document.querySelectorAll(".timer-toggle-button").forEach((button) => {
     button.addEventListener("click", toggleTimer);
@@ -6632,7 +6898,7 @@ function initializeEvents() {
     if (key === "enter" || key == " ") {
       e.preventDefault();
       if (!state.answerRevealed) {
-        revealAnswer();
+        toggleAnswer();
       } else if (state.srs) {
         await rateFSRS(3);
         nextQuestion();
@@ -6665,7 +6931,7 @@ function initializeEvents() {
     const x = e.clientX - rect.left;
     if (x > rect.width * 0.7) {
       if (!state.answerRevealed) {
-        revealAnswer();
+        toggleAnswer();
       } else {
         if (state.srs) {
           await rateFSRS(3);
@@ -6701,6 +6967,381 @@ function initializeEvents() {
   });
 }
 
+// frontend/src/shared/code_block.js
+var CODE_BLOCK_URL = "https://cdn.jsdelivr.net/npm/@profpowell/code-block@2.10.0/dist/code-block.js";
+var PREVIEW_LANGUAGES = /* @__PURE__ */ new Set(["html", "htm", "svg", "xhtml"]);
+var PREVIEW_STYLES = "body{padding:12px;font-family:system-ui}img,svg,video,canvas{max-width:100%;height:auto}svg{max-height:240px}.svg-preview{display:flex;align-items:center;justify-content:center;min-height:160px}.svg-preview svg{width:auto;height:auto}";
+var ICON_IDS = {
+  copy: "icon-copy",
+  check: "icon-check",
+  eye: "icon-reveal",
+  "eye-off": "icon-hide",
+  "triangle-alert": "icon-alert"
+};
+var libraryPromise;
+var libraryFailed = false;
+var initialized = false;
+var enabled = true;
+var codeLanguage2 = (element) => element?.className?.match(/(?:^|\s)language-([\w+-]+)/)?.[1] || "";
+function icon(name) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-${name}" aria-hidden="true"><use href="#${ICON_IDS[name]}"></use></svg>`;
+}
+function injectIconSymbols(root) {
+  if (!root || root.querySelector("svg[data-quiz-icons]")) {
+    return;
+  }
+  const definitions = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "svg"
+  );
+  definitions.dataset.quizIcons = "true";
+  definitions.setAttribute("style", "display:none");
+  for (const id of Object.values(ICON_IDS)) {
+    const symbol = document.getElementById(id);
+    if (symbol) {
+      definitions.appendChild(symbol.cloneNode(true));
+    }
+  }
+  root.appendChild(definitions);
+}
+function styleIconButton(button) {
+  Object.assign(button.style, {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "28px",
+    height: "28px",
+    padding: "0",
+    lineHeight: "0",
+    flexShrink: "0"
+  });
+}
+function isDarkTheme() {
+  const background = getComputedStyle(document.body).backgroundColor || "";
+  const rgbMatch = /^rgba?\(([^)]+)\)/i.exec(background);
+  const rgb = rgbMatch?.[1].match(/[\d.]+/g);
+  if (rgb?.length >= 3) {
+    if (rgb.length >= 4 && Number(rgb[3]) === 0) {
+      return false;
+    }
+    const [r, g, b] = rgb.map(Number);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
+  }
+  const oklch = /oklch\(\s*([\d.]+)(%?)/i.exec(background);
+  if (oklch) {
+    let lightness = Number(oklch[1]);
+    if (oklch[2] === "%" || lightness > 1) {
+      lightness /= 100;
+    }
+    return lightness < 0.5;
+  }
+  return false;
+}
+function buildPreviewDocument(code, language) {
+  if (/^\s*(?:<!doctype\s+html|<html\b)/i.test(code)) {
+    return code;
+  }
+  const styles = getComputedStyle(document.body);
+  const dark = isDarkTheme();
+  const background = styles.backgroundColor && styles.backgroundColor !== "rgba(0, 0, 0, 0)" ? styles.backgroundColor : dark ? "#0d1117" : "#ffffff";
+  const color = styles.color || (dark ? "#e6edf3" : "#111111");
+  const isSvg = language === "svg" || /^\s*<svg[\s>]/i.test(code);
+  const bodyClass = isSvg ? ' class="svg-preview"' : "";
+  const scheme = dark ? "dark" : "light";
+  const previewStyles = `*{box-sizing:border-box}html,body{margin:0;color-scheme:${scheme};background:${background};color:${color}}` + PREVIEW_STYLES;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${previewStyles}</style></head><body${bodyClass}>${code}</body></html>`;
+}
+function resizePreview(preview) {
+  try {
+    const document2 = preview.contentDocument;
+    if (!document2) {
+      return;
+    }
+    const height = Math.max(
+      document2.documentElement?.scrollHeight || 0,
+      document2.body?.scrollHeight || 0
+    );
+    if (height > 0) {
+      preview.style.height = `${Math.min(Math.max(height, 80), 480)}px`;
+    }
+  } catch {
+  }
+}
+function setPreviewState(button, open) {
+  button.innerHTML = icon(open ? "eye-off" : "eye");
+  button.setAttribute("aria-pressed", String(open));
+  const label = open ? "Close preview" : "Preview code";
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
+function togglePreview(block, button, source, language) {
+  const root = block.shadowRoot;
+  if (!root) {
+    return;
+  }
+  const existing = root.querySelector(".code-block-preview");
+  const codeContainer = root.querySelector(".code-container");
+  const expandButton = root.querySelector(".expand-button");
+  if (existing && !existing.hidden) {
+    existing.hidden = true;
+    existing.style.display = "none";
+    codeContainer.style.display = "";
+    if (expandButton) {
+      expandButton.style.display = "";
+    }
+    setPreviewState(button, false);
+    return;
+  }
+  let preview = existing;
+  if (!preview) {
+    preview = document.createElement("iframe");
+    preview.className = "code-block-preview";
+    preview.title = "Code preview";
+    preview.setAttribute("sandbox", "allow-same-origin");
+    preview.srcdoc = buildPreviewDocument(source, language);
+    preview.addEventListener("load", () => resizePreview(preview));
+    Object.assign(preview.style, {
+      display: "block",
+      width: "100%",
+      border: "0",
+      background: "transparent",
+      minHeight: "80px"
+    });
+    codeContainer.after(preview);
+  }
+  codeContainer.style.display = "none";
+  if (expandButton) {
+    expandButton.style.display = "none";
+  }
+  preview.hidden = false;
+  preview.style.display = "block";
+  setPreviewState(button, true);
+}
+function setupCopyButton(block, source) {
+  const actions = block.shadowRoot?.querySelector(".header-actions");
+  const original = actions?.querySelector(
+    ".copy-button:not(.preview-button):not([data-quiz-copy])"
+  );
+  if (!original) {
+    return;
+  }
+  const button = document.createElement("button");
+  let resetTimer;
+  button.type = "button";
+  button.className = "copy-button";
+  button.dataset.quizCopy = "true";
+  button.title = "Copy code";
+  button.setAttribute("aria-label", "Copy code");
+  button.innerHTML = icon("copy");
+  styleIconButton(button);
+  const showState = (name, label, className) => {
+    button.innerHTML = icon(name);
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    button.classList.remove("copied", "failed");
+    if (className) {
+      button.classList.add(className);
+    }
+  };
+  button.addEventListener("click", async (event) => {
+    event.stopPropagation();
+    const copied = await copyToClipboard(source);
+    showState(
+      copied ? "check" : "triangle-alert",
+      copied ? "Code copied to clipboard" : "Failed to copy code",
+      copied ? "" : "failed"
+    );
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      showState("copy", "Copy code", "");
+    }, 2e3);
+  });
+  original.replaceWith(button);
+}
+function setupPreviewButton(shell, block, source, language) {
+  if (!PREVIEW_LANGUAGES.has(language)) {
+    return;
+  }
+  const actions = block.shadowRoot?.querySelector(".header-actions");
+  if (!actions || actions.querySelector(".preview-button")) {
+    return;
+  }
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "copy-button preview-button";
+  button.dataset.quizPreview = "true";
+  setPreviewState(button, false);
+  styleIconButton(button);
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    togglePreview(block, button, source, language);
+  });
+  actions.appendChild(button);
+}
+function applyButtonStyles(block) {
+  const root = block.shadowRoot;
+  if (!root || root.querySelector("style[data-quiz-code-block]")) {
+    return;
+  }
+  const style = document.createElement("style");
+  style.dataset.quizCodeBlock = "true";
+  style.textContent = ".copy-button:focus{outline:none}.copy-button:focus-visible{outline:2px solid var(--cb-focus-color);outline-offset:2px}";
+  root.appendChild(style);
+}
+function enhanceHeader(shell, block, source, language) {
+  const attach = () => {
+    const actions = block.shadowRoot?.querySelector(".header-actions");
+    if (!actions) {
+      return false;
+    }
+    applyButtonStyles(block);
+    injectIconSymbols(block.shadowRoot);
+    setupCopyButton(block, source);
+    setupPreviewButton(shell, block, source, language);
+    return true;
+  };
+  if (!attach()) {
+    let attempts = 0;
+    const timer = setInterval(() => {
+      if (attach() || ++attempts > 20) {
+        clearInterval(timer);
+      }
+    }, 25);
+  }
+}
+function upgradePre(pre) {
+  const code = pre.querySelector("code");
+  const source = (code?.textContent ?? pre.textContent ?? "").replace(
+    /\n+$/,
+    ""
+  );
+  const language = (codeLanguage2(code) || codeLanguage2(pre) || "plaintext").toLowerCase();
+  const parent2 = pre.parentNode;
+  if (!parent2) {
+    return;
+  }
+  pre.removeAttribute("data-code-block-pending");
+  const shell = document.createElement("div");
+  const block = document.createElement("code-block");
+  shell.className = "code-block-shell";
+  block.setAttribute("language", language);
+  block.setAttribute("show-lines", "");
+  block.setAttribute("theme", isDarkTheme() ? "dark" : "light");
+  block.textContent = source;
+  block.addEventListener("click", (event) => {
+    const origin = event.composedPath?.()[0];
+    if (origin?.closest?.("button, a")) {
+      event.stopPropagation();
+    }
+  });
+  try {
+    shell.appendChild(block);
+    parent2.insertBefore(shell, pre);
+    if (!block.shadowRoot) {
+      throw new Error("Code block component did not render");
+    }
+    enhanceHeader(shell, block, source, language);
+    pre.remove();
+  } catch {
+    shell.remove();
+  }
+}
+function revertPending() {
+  document.querySelectorAll("pre[data-code-block-pending]").forEach((pre) => {
+    pre.removeAttribute("data-code-block-pending");
+  });
+}
+function upgradePending() {
+  document.querySelectorAll("pre[data-code-block-pending]").forEach((pre) => {
+    if (!pre.closest(".code-block-shell")) {
+      upgradePre(pre);
+    } else {
+      pre.removeAttribute("data-code-block-pending");
+    }
+  });
+}
+function loadLibrary() {
+  if (typeof customElements !== "undefined" && customElements.get("code-block")) {
+    upgradePending();
+    return Promise.resolve(true);
+  }
+  if (libraryFailed || libraryPromise) {
+    return libraryPromise || Promise.resolve(false);
+  }
+  libraryPromise = new Promise((resolve) => {
+    const script = document.createElement("script");
+    const fail = () => {
+      libraryFailed = true;
+      revertPending();
+      resolve(false);
+    };
+    script.type = "module";
+    script.src = CODE_BLOCK_URL;
+    script.onload = () => {
+      if (typeof customElements !== "undefined" && customElements.get("code-block")) {
+        upgradePending();
+        resolve(true);
+      } else {
+        fail();
+      }
+    };
+    script.onerror = fail;
+    document.head.appendChild(script);
+  });
+  return libraryPromise;
+}
+function enhanceCodeBlocks(root = document) {
+  if (!root || !enabled) {
+    return;
+  }
+  const pres = [];
+  if (root.nodeType === Node.ELEMENT_NODE && root.matches?.("pre")) {
+    pres.push(root);
+  }
+  root.querySelectorAll?.("pre").forEach((pre) => pres.push(pre));
+  if (!pres.length) {
+    return;
+  }
+  if (typeof customElements !== "undefined" && customElements.get("code-block")) {
+    pres.forEach((pre) => {
+      if (!pre.closest(".code-block-shell")) {
+        upgradePre(pre);
+      }
+    });
+    return;
+  }
+  if (libraryFailed) {
+    return;
+  }
+  let pending = false;
+  pres.forEach((pre) => {
+    if (!pre.closest(".code-block-shell")) {
+      pre.dataset.codeBlockPending = "true";
+      pending = true;
+    }
+  });
+  if (pending) {
+    loadLibrary();
+  }
+}
+function initializeCodeBlocks({ enabled: on = true } = {}) {
+  enabled = on;
+  if (!enabled || initialized) {
+    return;
+  }
+  initialized = true;
+  enhanceCodeBlocks(document);
+  new MutationObserver((mutations) => {
+    mutations.forEach(
+      (mutation) => mutation.addedNodes.forEach((node) => {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          enhanceCodeBlocks(node);
+        }
+      })
+    );
+  }).observe(document.body, { childList: true, subtree: true });
+}
+
 // frontend/src/ui/reportHeight.js
 function reportHeight() {
   if (document.fullscreenElement || document.documentElement.classList.contains("pseudo-fullscreen-active"))
@@ -6719,7 +7360,7 @@ function initHeightReporting() {
 
 // frontend/src/main.js
 var appData = loadAppData();
-var ENABLE_MATHJAX = appData.enableMathJax;
+var RENDER_LATEX = appData.renderLatex;
 var quiz = appData.quiz;
 var mode = appData.mode;
 if (window.self !== window.top) {
@@ -6733,18 +7374,21 @@ try {
 }
 initializeState(quiz);
 state.srsQueueSize = appData.srsQueueSize;
+state.maxAttempts = Number.isInteger(appData.maxAttempts) && appData.maxAttempts > 0 ? appData.maxAttempts : 0;
+state.codeBlocks = appData.enhancedCodeBlocks === true;
 Object.assign(state.srsConfig, appData.srsConfig ?? {});
 if (appData.srsConfig === void 0) {
   state.srsConfig.request_retention = appData.requestRetention;
 }
 loadStats();
 async function initializeApp() {
-  await loadMathJax(ENABLE_MATHJAX);
+  await loadMathJax(RENDER_LATEX);
   if (state.mathReady && window.MathJax?.startup?.promise) {
     await window.MathJax.startup.promise;
   }
   setQuizTitle(quiz.title);
   initializeEvents();
+  initializeCodeBlocks({ enabled: state.codeBlocks });
   initHeightReporting();
   updateQuestionCounts();
   updateQuestionNumbers();
@@ -6761,7 +7405,7 @@ if (document.readyState === "loading") {
   document.body.classList.remove("app-loading");
 }
 export {
-  ENABLE_MATHJAX,
+  RENDER_LATEX,
   mode,
   quiz
 };

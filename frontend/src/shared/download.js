@@ -14,8 +14,10 @@ export function downloadQuizHTML() {
   // quiz is the current runtime-modified quiz
   const appData = {
     mode: state.mode,
-    enableMathJax: state.mathReady,
+    renderLatex: state.mathReady,
+    enhancedCodeBlocks: state.codeBlocks,
     quiz: { ...state.quiz, questions },
+    maxAttempts: state.maxAttempts,
     // srs appdata
     srsOnLoad: state.srs,
     srsQueueSize: state.srsQueueSize,

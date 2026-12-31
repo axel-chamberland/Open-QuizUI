@@ -17,13 +17,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.build import ACTION_FILE, ACTION_OUTPUT, build
+from backend.build import ACTION_FILE, ACTION_OUTPUT, THEMES, build
 
 build(ACTION_FILE, ACTION_OUTPUT)
 
-spec = importlib.util.spec_from_file_location(
-    "browser_smoke_action", ACTION_OUTPUT
-)
+spec = importlib.util.spec_from_file_location("browser_smoke_action", ACTION_OUTPUT)
 assert spec is not None, "Could not load the built action function"
 assert spec.loader is not None
 
@@ -36,10 +34,14 @@ payload = json.load(sys.stdin)
 sys.stdout.write(
     module.wrap_html(
         payload["quiz"],
-        payload["enableMathJax"],
+        payload["renderLatex"],
+        light_theme=THEMES["default_light"],
+        dark_theme=THEMES["default_dark"],
         default_mode=payload["mode"],
         request_retention=payload["requestRetention"],
         spaced_repetition_queue_size=payload["srsQueueSize"],
-        enable_spaced_repetition=payload["srsOnLoad"],
+        spaced_repetition=payload["srsOnLoad"],
+        enhanced_code_blocks=payload.get("enhancedCodeBlocks", False),
+        max_attempts=payload.get("maxAttempts", 0),
     )
 )

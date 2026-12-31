@@ -3,7 +3,7 @@ import {
   nextQuestion,
   prevQuestion,
   handleAnswer,
-  revealAnswer,
+  toggleAnswer,
   switchMode,
   toggleSRS,
   rateFSRS,
@@ -35,7 +35,7 @@ export function initializeEvents() {
   // Quiz page
 
   document.querySelectorAll(".reveal-button").forEach((button) => {
-    button.addEventListener("click", revealAnswer);
+    button.addEventListener("click", toggleAnswer);
   });
 
   document.querySelectorAll(".timer-toggle-button").forEach((button) => {
@@ -254,7 +254,7 @@ export function initializeEvents() {
       e.preventDefault();
 
       if (!state.answerRevealed) {
-        revealAnswer();
+        toggleAnswer();
       } else if (state.srs) {
         await rateFSRS(3);
         nextQuestion();
@@ -298,7 +298,7 @@ export function initializeEvents() {
     const x = e.clientX - rect.left;
     if (x > rect.width * 0.7) {
       if (!state.answerRevealed) {
-        revealAnswer();
+        toggleAnswer();
       } else {
         if (state.srs) {
           // Rate as "Good"

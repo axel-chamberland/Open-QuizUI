@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 
 import {
   appendQuestion,
@@ -17,6 +17,8 @@ import {
 } from "../frontend/src/persistence/question_order.js";
 import {
   loadQuizEdits,
+  removeAllLocalEdits,
+  removeLocalEdit,
   removeLocalEditAndShift,
 } from "../frontend/src/persistence/quiz_edits.js";
 import {
@@ -152,7 +154,11 @@ describe("loadQuizEdits", () => {
   });
 
   it("applies edits to existing questions", () => {
-    const edited = { question: "edited", options: ["a", "b"], correct_index: 1 };
+    const edited = {
+      question: "edited",
+      options: ["a", "b"],
+      correct_index: 1,
+    };
 
     storeEdits({ 0: edited });
 
@@ -162,8 +168,16 @@ describe("loadQuizEdits", () => {
   });
 
   it("appends questions stored past the end of the quiz", () => {
-    const addedA = { question: "added A", options: ["a", "b"], correct_index: 0 };
-    const addedB = { question: "added B", options: ["a", "b"], correct_index: 1 };
+    const addedA = {
+      question: "added A",
+      options: ["a", "b"],
+      correct_index: 0,
+    };
+    const addedB = {
+      question: "added B",
+      options: ["a", "b"],
+      correct_index: 1,
+    };
 
     storeEdits({ 2: addedA, 3: addedB });
 
@@ -175,7 +189,9 @@ describe("loadQuizEdits", () => {
   });
 
   it("extends the order and the per-question state for appended questions", () => {
-    storeEdits({ 2: { question: "added", options: ["a", "b"], correct_index: 0 } });
+    storeEdits({
+      2: { question: "added", options: ["a", "b"], correct_index: 0 },
+    });
 
     loadQuizEdits(state);
 
@@ -264,7 +280,11 @@ describe("removeAppendedQuestion", () => {
   });
 
   it("removes the question and its slot in the order", () => {
-    appendQuestion({ question: "added", options: ["a", "b"], correct_index: 0 });
+    appendQuestion({
+      question: "added",
+      options: ["a", "b"],
+      correct_index: 0,
+    });
 
     removeAppendedQuestion(2);
 
@@ -275,8 +295,16 @@ describe("removeAppendedQuestion", () => {
   });
 
   it("shifts the questions after the removed one down an index", () => {
-    appendQuestion({ question: "added A", options: ["a", "b"], correct_index: 0 });
-    appendQuestion({ question: "added B", options: ["a", "b"], correct_index: 0 });
+    appendQuestion({
+      question: "added A",
+      options: ["a", "b"],
+      correct_index: 0,
+    });
+    appendQuestion({
+      question: "added B",
+      options: ["a", "b"],
+      correct_index: 0,
+    });
 
     removeAppendedQuestion(2);
 
@@ -349,6 +377,30 @@ describe("added question round trip", () => {
     expect(state.quiz.questions).toHaveLength(2);
     expect(state.questionOrder).toEqual([0, 1]);
   });
+});
+
+it("contains storage errors when restoring quiz edits", () => {
+  localStorage.clear();
+  initializeState(structuredClone(QUIZ));
+  storeEdits({ 0: { question: "edited" }, title: "Renamed" });
+
+  const storage = vi
+    .spyOn(Storage.prototype, "setItem")
+    .mockImplementation(() => {
+      throw new DOMException("Storage is full", "QuotaExceededError");
+    });
+  const access = vi.spyOn(window, "localStorage", "get");
+
+  try {
+    expect(removeLocalEdit(0)).toBe(false);
+    access.mockImplementation(() => {
+      throw new DOMException("Storage is blocked", "SecurityError");
+    });
+    expect(() => removeAllLocalEdits()).not.toThrow();
+  } finally {
+    access.mockRestore();
+    storage.mockRestore();
+  }
 });
 
 describe("removeLocalEditAndShift", () => {

@@ -53,6 +53,16 @@ async def test_generate_quiz_success(quiz_tool):
 
 
 @pytest.mark.asyncio
+async def test_generate_quiz_rejects_object_title(quiz_tool):
+    questions = [{"question": "What is 2+2?", "answer": "4", "distractors": ["3"]}]
+
+    response = await quiz_tool.generate_quiz({"name": "Math"}, questions)
+
+    assert isinstance(response, str)
+    assert "title must be a string" in response
+
+
+@pytest.mark.asyncio
 async def test_generate_quiz_flashcard(quiz_tool):
     """Test that a valid flashcard quiz generates an HTMLResponse without distractors."""
     title = "Test Flashcards"
@@ -76,6 +86,8 @@ async def test_generate_quiz_flashcard(quiz_tool):
     app_data = json.loads(match.group(1))
 
     assert app_data["mode"] == "flashcard"
+    assert app_data["enhancedCodeBlocks"] is False
+    assert app_data["maxAttempts"] == 0
     assert app_data["quiz"]["questions"][0]["options"] == ["<p>4</p>"]
     assert app_data["quiz"]["questions"][0]["question"] == "<p>What is 2+2?</p>"
     assert app_data["quiz"]["questions"][0]["correct_index"] == 0
@@ -150,7 +162,7 @@ async def test_generate_mathjax(quiz_tool):
         {"question": "What is $x$?", "answer": "Variable", "distractors": ["Number"]}
     ]
     quiz_tool.valves.quiz_mode = "multiple-choice questions"
-    quiz_tool.valves.enable_mathjax = True
+    quiz_tool.valves.render_latex = True
 
     response = await quiz_tool.generate_quiz(title, questions)
 
@@ -159,3 +171,46 @@ async def test_generate_mathjax(quiz_tool):
     body = response.body.decode("utf-8")
 
     assert "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" in body
+
+
+@pytest.mark.asyncio
+async def test_generate_code_blocks_valve(quiz_tool):
+    title = "Code Blocks Quiz"
+    questions = [{"question": "What is 2+2?", "answer": "4", "distractors": ["3"]}]
+    quiz_tool.valves.quiz_mode = "multiple-choice questions"
+    quiz_tool.valves.enhanced_code_blocks = False
+
+    response = await quiz_tool.generate_quiz(title, questions)
+
+    assert isinstance(response, HTMLResponse)
+
+    body = response.body.decode("utf-8")
+    match = re.search(
+        r'<script id="app-data" type="application/json">(.*?)</script>',
+        body,
+        re.DOTALL,
+    )
+
+    assert match is not None
+    assert json.loads(match.group(1))["enhancedCodeBlocks"] is False
+
+
+@pytest.mark.asyncio
+async def test_generate_max_attempts_valve(quiz_tool):
+    title = "Max Attempts Quiz"
+    questions = [{"question": "What is 2+2?", "answer": "4", "distractors": ["3"]}]
+    quiz_tool.valves.max_attempts = 1
+
+    response = await quiz_tool.generate_quiz(title, questions)
+
+    assert isinstance(response, HTMLResponse)
+
+    body = response.body.decode("utf-8")
+    match = re.search(
+        r'<script id="app-data" type="application/json">(.*?)</script>',
+        body,
+        re.DOTALL,
+    )
+
+    assert match is not None
+    assert json.loads(match.group(1))["maxAttempts"] == 1

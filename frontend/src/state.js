@@ -10,12 +10,14 @@ export const SKIPPED = 3;
 
 export const state = {
   mathReady: false,
+  codeBlocks: false,
 
   quiz: null,
 
   mode: null,
 
   wrongAnswerCount: 0,
+  maxAttempts: 0,
 
   optionButtons: [],
   currentQuestion: null,

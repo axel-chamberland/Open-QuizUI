@@ -101,7 +101,7 @@ function normalizeSingleChoiceQuestions(questions) {
   );
 }
 
-async function copyToClipboard(text) {
+export async function copyToClipboard(text) {
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);

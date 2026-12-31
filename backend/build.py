@@ -1,9 +1,16 @@
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+ESBUILD = (
+    ROOT
+    / "node_modules"
+    / ".bin"
+    / ("esbuild.cmd" if sys.platform == "win32" else "esbuild")
+)
 
 ACTION_FILE = ROOT / "backend" / "quiz_function.py"
 TOOL_FILE = ROOT / "backend" / "quiz_tool.py"
@@ -118,17 +125,22 @@ def main():
 
 
 def build(python_file, output_file):
+    if not ESBUILD.is_file():
+        raise FileNotFoundError(
+            "Local esbuild is missing. Run npm ci in the repository root."
+        )
+
     # Bundle JS
     with tempfile.NamedTemporaryFile(suffix=".js") as tmp:
         subprocess.run(
             [
-                "npx",
-                "esbuild",
+                str(ESBUILD),
                 str(ROOT / "frontend" / "src" / "main.js"),
                 "--bundle",
                 "--format=esm",
                 f"--outfile={tmp.name}",
             ],
+            cwd=ROOT,
             check=True,
         )
 
@@ -199,33 +211,39 @@ def build(python_file, output_file):
 
     python += f'''def wrap_html(
     quiz,
-    enable_mathjax: bool,
+    render_latex: bool,
     light_theme="default_light",
     dark_theme="default_dark",
     default_mode="mcq",
     request_retention=0.9,
     spaced_repetition_queue_size=20,
-    enable_spaced_repetition: bool = False,
+    spaced_repetition: bool = False,
+    enhanced_code_blocks: bool = False,
+    max_attempts: int = 0,
 ):
 
     import json
 
     payload = {{
-        "enableMathJax": bool(enable_mathjax),
+        "renderLatex": bool(render_latex),
+        "enhancedCodeBlocks": bool(enhanced_code_blocks),
         "mode": default_mode,
         "srsQueueSize": spaced_repetition_queue_size,
         "requestRetention": request_retention,
-        "srsOnLoad": bool(enable_spaced_repetition),
+        "maxAttempts": int(max_attempts),
+        "srsOnLoad": bool(spaced_repetition),
         "quiz": quiz,
     }}
 
-    app_data = json.dumps(payload, ensure_ascii=False)
-
-    return (
-        HTML_TEMPLATE
-        .replace("__APP_DATA__", app_data)
-        .replace("__LIGHT_THEME__", light_theme)
-        .replace("__DARK_THEME__", dark_theme)
+    replacements = {{
+        "__APP_DATA__": json.dumps(payload, ensure_ascii=False),
+        "__LIGHT_THEME__": light_theme,
+        "__DARK_THEME__": dark_theme,
+    }}
+    return regex.sub(
+        "|".join(replacements),
+        lambda match: replacements[match.group()],
+        HTML_TEMPLATE,
     )
 
 
@@ -234,6 +252,15 @@ HTML_TEMPLATE = r"""{html}"""
 
     output_file.parent.mkdir(exist_ok=True)
     output_file.write_text(python)
+
+    # Formatting is cosmetic: skip it when ruff is not installed rather than
+    # failing the whole build.
+    format_run = subprocess.run(
+        [sys.executable, "-m", "ruff", "format", "--quiet", str(output_file)],
+        capture_output=True,
+    )
+    if format_run.returncode != 0:
+        print("note: ruff unavailable, release written unformatted")
 
     print(f"Built: {output_file}")
 

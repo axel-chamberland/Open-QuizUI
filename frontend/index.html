@@ -17,8 +17,20 @@
   <body class="app-loading">
     <svg style="display: none">
       <symbol id="icon-reveal" viewBox="0 0 24 24">
-        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" />
-        <circle cx="12" cy="12" r="2.5" />
+        <path
+          d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+        />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="icon-hide" viewBox="0 0 24 24">
+        <path
+          d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"
+        />
+        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+        <path
+          d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"
+        />
+        <path d="m2 2 20 20" />
       </symbol>
       <symbol id="icon-fullscreen" viewBox="0 0 24 24">
         <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
@@ -47,10 +59,36 @@
         stroke-linecap="round"
         stroke-linejoin="round"
       >
-        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+        <rect x="8" y="8" width="14" height="14" rx="2" ry="2"></rect>
         <path
-          d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+          d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
         ></path>
+      </symbol>
+      <symbol
+        id="icon-check"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M20 6 9 17l-5-5"></path>
+      </symbol>
+      <symbol
+        id="icon-alert"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+        ></path>
+        <path d="M12 9v4"></path>
+        <path d="M12 17h.01"></path>
       </symbol>
 
       <symbol
@@ -257,7 +295,21 @@
             title="Reveal answer"
             aria-label="Reveal answer"
           >
-            <svg><use href="#icon-reveal"></use></svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-eye"
+              aria-hidden="true"
+            >
+              <use href="#icon-reveal"></use>
+            </svg>
           </button>
           <button
             class="timer-toggle-button"
@@ -400,7 +452,21 @@
             title="Reveal answer"
             aria-label="Reveal answer"
           >
-            <svg><use href="#icon-reveal"></use></svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-eye"
+              aria-hidden="true"
+            >
+              <use href="#icon-reveal"></use>
+            </svg>
           </button>
 
           <button
@@ -677,6 +743,25 @@
             Additional Settings
           </summary>
           <div class="editor-section">
+            <p class="editor-section-title">Answering</p>
+            <div class="editor-settings">
+              <label>
+                <span>Maximum attempts:</span>
+                <input
+                  type="number"
+                  id="editor-max-attempts"
+                  min="1"
+                  step="1"
+                  placeholder="All but one"
+                />
+              </label>
+            </div>
+            <p class="editor-section-hint">
+              Wrong choices allowed before revealing the answer. Leave empty for
+              all but one.
+            </p>
+          </div>
+          <div class="editor-section">
             <p class="editor-section-title">Review Scheduling (FSRS)</p>
             <div class="editor-settings">
               <label>
@@ -708,11 +793,11 @@
                 />
               </label>
               <label class="editor-settings-toggle">
-                <span>Enable fuzz:</span>
+                <span>Fuzz:</span>
                 <input type="checkbox" id="editor-fsrs-enable-fuzz" />
               </label>
               <label class="editor-settings-toggle">
-                <span>Enable short-term scheduling:</span>
+                <span>Short-term scheduling:</span>
                 <input type="checkbox" id="editor-fsrs-enable-short-term" />
               </label>
             </div>
@@ -741,7 +826,8 @@
     <script id="app-data" type="application/json">
       {
         "mode": "mcq",
-        "enableMathJax": true,
+        "renderLatex": true,
+        "enhancedCodeBlocks": false,
         "srsQueueSize": 20,
         "requestRetention": 0.9,
         "srsOnLoad": false,

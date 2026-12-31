@@ -5,8 +5,10 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 
 import {
   handleAnswer,
+  hideAnswer,
   revealAnswer,
   setQuizTitle,
+  toggleAnswer,
 } from "../frontend/src/quiz.js";
 
 vi.mock("../frontend/src/rendering/mcq.js", () => ({
@@ -371,9 +373,9 @@ describe("toggleSRS", () => {
 
     expect(state.srs).toBe(false);
     expect(setStoredQuestionIndex).toHaveBeenCalledWith("test-quiz", 2);
-    expect(JSON.parse(localStorage.getItem("appDataOverrides_test-quiz"))).toEqual(
-      { srsOnLoad: false },
-    );
+    expect(
+      JSON.parse(localStorage.getItem("appDataOverrides_test-quiz")),
+    ).toEqual({ srsOnLoad: false });
     expect(document.body.classList.contains("srs-mode")).toBe(false);
   });
 
@@ -443,6 +445,8 @@ describe("revealAnswer", () => {
     state.currentQuestion = state.quiz.questions[0];
 
     state.mode = "mcq";
+    state.answerRevealed = false;
+    state.optionButtons = [...document.querySelectorAll("#options button")];
 
     state.questionResults = [UNANSWERED];
 
@@ -468,6 +472,50 @@ describe("revealAnswer", () => {
     const buttons = document.querySelectorAll("#options button");
 
     expect(buttons[1].classList.contains("correct")).toBe(true);
+  });
+
+  it("toggles the reveal button icon and label", () => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<button class="reveal-button"><svg class="lucide lucide-eye"><use href="#icon-reveal"></use></svg></button>',
+    );
+
+    const button = document.querySelector(".reveal-button");
+
+    toggleAnswer();
+
+    expect(state.answerRevealed).toBe(true);
+    expect(button.getAttribute("aria-label")).toBe("Hide answer");
+    expect(button.title).toBe("Hide answer");
+    expect(button.querySelector("svg.lucide.lucide-eye-off")).not.toBeNull();
+    expect(button.querySelector("use").getAttribute("href")).toBe("#icon-hide");
+
+    toggleAnswer();
+
+    expect(state.answerRevealed).toBe(false);
+    expect(button.getAttribute("aria-label")).toBe("Reveal answer");
+    expect(button.title).toBe("Reveal answer");
+    expect(button.querySelector("svg.lucide.lucide-eye")).not.toBeNull();
+    expect(button.querySelector("use").getAttribute("href")).toBe(
+      "#icon-reveal",
+    );
+  });
+
+  it("hides the answer without changing a skipped result", () => {
+    revealAnswer();
+
+    expect(state.questionResults[0]).toBe(SKIPPED);
+    expect(document.querySelectorAll("#options button")[0].disabled).toBe(true);
+
+    hideAnswer();
+
+    expect(state.questionResults[0]).toBe(SKIPPED);
+    expect(document.body.classList.contains("answer-revealed")).toBe(false);
+    expect(
+      [...document.querySelectorAll("#options button")].every(
+        (button) => !button.disabled && !button.classList.contains("correct"),
+      ),
+    ).toBe(true);
   });
 });
 
@@ -495,6 +543,9 @@ describe("handleAnswer", () => {
     state.questionResults = [UNANSWERED];
     state.questionAnswers = [null];
     state.wrongAnswerCount = 0;
+    state.maxAttempts = 0;
+    state.answerRevealed = false;
+    document.body.classList.remove("answer-revealed");
     state.optionButtons = document.querySelectorAll("#options button");
 
     vi.clearAllMocks();
@@ -537,6 +588,42 @@ describe("handleAnswer", () => {
     handleAnswer(2, state.optionButtons[2]);
 
     expect(state.questionAnswers[0]).toBe(0);
+  });
+
+  it("reveals the answer after all but one option by default", () => {
+    handleAnswer(0, state.optionButtons[0]);
+
+    expect(state.answerRevealed).toBe(false);
+
+    handleAnswer(2, state.optionButtons[2]);
+
+    expect(state.answerRevealed).toBe(true);
+    expect(state.optionButtons[1].classList.contains("correct")).toBe(true);
+  });
+
+  it("reveals the answer when the maximum attempts is reached", () => {
+    state.maxAttempts = 1;
+
+    handleAnswer(0, state.optionButtons[0]);
+
+    expect(state.answerRevealed).toBe(true);
+    expect(state.optionButtons[0].classList.contains("wrong")).toBe(true);
+    expect(state.optionButtons[1].classList.contains("correct")).toBe(true);
+    state.optionButtons.forEach((button) => {
+      expect(button.disabled).toBe(true);
+    });
+  });
+
+  it("caps the maximum attempts at all but one option", () => {
+    state.maxAttempts = 5;
+
+    handleAnswer(0, state.optionButtons[0]);
+
+    expect(state.answerRevealed).toBe(false);
+
+    handleAnswer(2, state.optionButtons[2]);
+
+    expect(state.answerRevealed).toBe(true);
   });
 });
 

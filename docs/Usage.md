@@ -1,10 +1,10 @@
 # Usage
 
-Open-QuizUI supports two ways of creating quizzes: the **Tool** and the **Action** function.
+Open QuizUI supports two ways of creating quizzes: the **Tool** and the **Action** function.
 
 ## Tool
 
-The Tool generates quizzes using a structured JSON format that Open-QuizUI processes directly. **Function Calling** must be set to **Native** in the model settings.
+The Tool generates quizzes using a structured JSON format that Open QuizUI processes directly. **Function Calling** must be set to **Native** in the model settings.
 
 ## Action
 
@@ -79,7 +79,9 @@ The **Quiz mode** setting only decides which mode the quiz starts in; it can als
 
 Select an answer and move through the questions using the quiz controls. You can cycle through questions using the tap zones, **Enter**, **Space**, or the arrow keys. Choices can also be selected using the number keys.
 
-Flashcards show their question alone. **Reveal answer** (the eye button), **Enter** or **Space** reveals the answer with its explanation, and the card is rated **✗** (unknown) or **✓** (known) once it is revealed, with the buttons or the **1** (unknown) and **2** (known) keys. Rating a card records it, moves on to the next one and shows the rating given — ✗ or ✓, colour-coded like the buttons — in the corner of the page for a moment.
+Wrong choices are disabled once picked. By default the correct answer is revealed after trying every wrong choice; set **Maximum attempts** in the editor's **Additional Settings**, or the **Maximum Attempts** (`max_attempts`) valve, to reveal it sooner.
+
+Flashcards show their question alone. **Reveal answer** (the eye button), **Enter** or **Space** reveals the answer with its explanation; clicking the eye button again hides it. The card is rated **✗** (unknown) or **✓** (known) once it is revealed, with the buttons or the **1** (unknown) and **2** (known) keys. Rating a card records it, moves on to the next one and shows the rating given — ✗ or ✓, colour-coded like the buttons — in the corner of the page for a moment.
 
 The quiz can be taken in either mode: the mode button, next to the timer, switches between multiple-choice questions and flashcards, whatever the quiz was created as.
 
@@ -89,7 +91,7 @@ Quizzes can be edited at any time with the built-in editor; see [Editing a Quiz]
 
 ## Spaced Repetition
 
-**Toggle Repetition**, in the **⋮** menu, switches the quiz to spaced repetition review (FSRS) and back, and remembers the choice for the next time the quiz is opened. The FSRS library is loaded from a CDN, so the first toggle needs an internet connection.
+**Spaced Repetition** (`spaced_repetition`) in the function settings starts the quiz in spaced repetition mode when it loads; it is off by default. **Toggle Repetition**, in the **⋮** menu, switches the quiz to spaced repetition review (FSRS) and back, and remembers the choice for the next time the quiz is opened. Both load the FSRS library (`ts-fsrs@5.4.2`) from the jsDelivr CDN, so the first use needs an internet connection.
 
 In repetition mode, the question number and the next button give way to the review queue:
 
@@ -105,8 +107,8 @@ The **Spaced repetition queue size** and the FSRS parameters can be set per quiz
 
 - **Request retention**: the target chance of recalling a card when it is due; higher values review more often.
 - **Maximum interval**: how far ahead a card can be scheduled, in days.
-- **Enable fuzz**: spreads review dates randomly, so cards learned together do not all come back together.
-- **Enable short-term scheduling**: lets new cards come back within the same session as well as later.
+- **Fuzz**: spreads review dates randomly, so cards learned together do not all come back together.
+- **Short-term scheduling**: lets new cards come back within the same session as well as later.
 
 ## Editing a Quiz
 
