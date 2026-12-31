@@ -820,6 +820,15 @@ pre code {
   line-height: 1.5;
 }
 
+:not(pre) > code {
+  padding: 0.12em 0.35em;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
 .code-block-shell {
   max-inline-size: 100%;
   min-inline-size: 0;
