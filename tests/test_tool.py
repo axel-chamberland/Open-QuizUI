@@ -169,3 +169,25 @@ async def test_generate_mathjax(quiz_tool):
     body = response.body.decode("utf-8")
 
     assert "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" in body
+
+
+@pytest.mark.asyncio
+async def test_generate_code_blocks_valve(quiz_tool):
+    title = "Code Blocks Quiz"
+    questions = [{"question": "What is 2+2?", "answer": "4", "distractors": ["3"]}]
+    quiz_tool.valves.quiz_mode = "multiple-choice questions"
+    quiz_tool.valves.enable_code_blocks = False
+
+    response = await quiz_tool.generate_quiz(title, questions)
+
+    assert isinstance(response, HTMLResponse)
+
+    body = response.body.decode("utf-8")
+    match = re.search(
+        r'<script id="app-data" type="application/json">(.*?)</script>',
+        body,
+        re.DOTALL,
+    )
+
+    assert match is not None
+    assert json.loads(match.group(1))["enableCodeBlocks"] is False

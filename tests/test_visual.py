@@ -370,12 +370,14 @@ async def test_user_valves_override_the_admin_ones(built_action):
         built_action,
         quiz_mode="multiple-choice questions",
         enable_mathjax=True,
+        enable_code_blocks=True,
         request_retention=0.9,
         spaced_repetition_queue_size=20,
         __user__={
             "valves": built_action.UserValves(
                 quiz_mode="flashcards",
                 enable_mathjax=False,
+                enable_code_blocks=False,
                 enable_spaced_repetition=True,
                 request_retention=0.75,
                 spaced_repetition_queue_size=5,
@@ -385,9 +387,31 @@ async def test_user_valves_override_the_admin_ones(built_action):
 
     assert payload["mode"] == "flashcard"
     assert payload["enableMathJax"] is False
+    assert payload["enableCodeBlocks"] is False
     assert payload["srsOnLoad"] is True
     assert payload["requestRetention"] == 0.75
     assert payload["srsQueueSize"] == 5
+
+
+@pytest.mark.asyncio
+async def test_code_blocks_valve_reaches_the_page(built_action):
+    """The code-blocks setting is part of the page payload."""
+
+    payload = await run_action(
+        built_action,
+        enable_mathjax=True,
+        enable_code_blocks=False,
+        __user__=None,
+    )
+
+    assert payload["enableCodeBlocks"] is False
+
+
+@pytest.mark.asyncio
+async def test_code_blocks_default_on(built_action):
+    payload = await run_action(built_action, __user__=None)
+
+    assert payload["enableCodeBlocks"] is True
 
 
 @pytest.mark.asyncio

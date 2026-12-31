@@ -218,12 +218,14 @@ def build(python_file, output_file):
     request_retention=0.9,
     spaced_repetition_queue_size=20,
     enable_spaced_repetition: bool = False,
+    enable_code_blocks: bool = True,
 ):
 
     import json
 
     payload = {{
         "enableMathJax": bool(enable_mathjax),
+        "enableCodeBlocks": bool(enable_code_blocks),
         "mode": default_mode,
         "srsQueueSize": spaced_repetition_queue_size,
         "requestRetention": request_retention,

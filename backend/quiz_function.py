@@ -29,9 +29,18 @@ class Action:
         enable_mathjax: bool = Field(
             default=False,
             description=(
-                "Disabled by default for privacy. Enable LaTeX/math rendering with MathJax. "
-                "Requires Internet access to load the MathJax library from a CDN. When disabled or"
-                "offline, LaTeX expressions are displayed as plain text."
+                "Disabled by default for privacy. Enable LaTeX/math rendering with "
+                "MathJax (mathjax@3) via the jsDelivr CDN. Requires Internet access to load "
+                "it. When disabled or offline, LaTeX expressions are displayed as plain text."
+            ),
+        )
+        enable_code_blocks: bool = Field(
+            default=True,
+            description=(
+                "Load enhanced code blocks from @profpowell/code-block via the jsDelivr "
+                "CDN (syntax highlighting, copy button, line numbers, collapse and "
+                "HTML/SVG preview). When disabled or offline, code blocks remain plain "
+                "text without syntax highlighting or controls."
             ),
         )
 
@@ -149,7 +158,10 @@ class Action:
         )
         enable_spaced_repetition: bool = Field(
             default=False,
-            description="Enable spaced repetition mode when the quiz loads.",
+            description=(
+                "Enable spaced repetition mode when the quiz loads. Loads the FSRS "
+                "scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; requires Internet access."
+            ),
         )
 
     # Settings each user changes for themselves, in the Valves section of
@@ -165,9 +177,18 @@ class Action:
         enable_mathjax: bool = Field(
             default=False,
             description=(
-                "Disabled by default for privacy. Enable LaTeX/math rendering with MathJax. "
-                "Requires Internet access to load the MathJax library from a CDN. When disabled or"
-                "offline, LaTeX expressions are displayed as plain text."
+                "Disabled by default for privacy. Enable LaTeX/math rendering with "
+                "MathJax (mathjax@3) via the jsDelivr CDN. Requires Internet access to load "
+                "it. When disabled or offline, LaTeX expressions are displayed as plain text."
+            ),
+        )
+        enable_code_blocks: bool = Field(
+            default=True,
+            description=(
+                "Load enhanced code blocks from @profpowell/code-block via the jsDelivr "
+                "CDN (syntax highlighting, copy button, line numbers, collapse and "
+                "HTML/SVG preview). When disabled or offline, code blocks remain plain "
+                "text without syntax highlighting or controls."
             ),
         )
 
@@ -285,7 +306,10 @@ class Action:
         )
         enable_spaced_repetition: bool = Field(
             default=False,
-            description="Enable spaced repetition mode when the quiz loads.",
+            description=(
+                "Enable spaced repetition mode when the quiz loads. Loads the FSRS "
+                "scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; requires Internet access."
+            ),
         )
 
     def __init__(self):
@@ -433,6 +457,7 @@ class Action:
                 valves.request_retention,
                 valves.spaced_repetition_queue_size,
                 valves.enable_spaced_repetition,
+                valves.enable_code_blocks,
             )
 
             return HTMLResponse(
@@ -1707,5 +1732,6 @@ def wrap_html(
     request_retention=0.9,
     spaced_repetition_queue_size=20,
     enable_spaced_repetition: bool = False,
+    enable_code_blocks: bool = True,
 ):
     return "__HTML_PLACEHOLDER__"
