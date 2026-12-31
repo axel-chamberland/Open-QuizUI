@@ -759,6 +759,14 @@ describe("browser smoke", () => {
         .count(),
     ).toBe(1);
     expect(
+      await block
+        .locator(".copy-button:not(.preview-button) use")
+        .getAttribute("href"),
+    ).toBe("#icon-copy");
+    expect(
+      await block.locator(".preview-button use").getAttribute("href"),
+    ).toBe("#icon-reveal");
+    expect(
       await block.locator(".preview-button").getAttribute("aria-label"),
     ).toBe("Preview code");
     expect(await block.locator(".preview-button svg.lucide-eye").count()).toBe(

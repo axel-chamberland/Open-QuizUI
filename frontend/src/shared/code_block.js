@@ -9,14 +9,12 @@ const PREVIEW_STYLES =
   ".svg-preview{display:flex;align-items:center;justify-content:center;min-height:160px}" +
   ".svg-preview svg{width:auto;height:auto}";
 
-const ICONS = {
-  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
-  check: '<path d="M20 6 9 17l-5-5"/>',
-  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
-  "eye-off":
-    '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
-  "triangle-alert":
-    '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+const ICON_IDS = {
+  copy: "icon-copy",
+  check: "icon-check",
+  eye: "icon-reveal",
+  "eye-off": "icon-hide",
+  "triangle-alert": "icon-alert",
 };
 
 let libraryPromise;
@@ -31,8 +29,33 @@ function icon(name) {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" ` +
     `stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ` +
-    `class="lucide lucide-${name}" aria-hidden="true">${ICONS[name]}</svg>`
+    `class="lucide lucide-${name}" aria-hidden="true">` +
+    `<use href="#${ICON_IDS[name]}"></use></svg>`
   );
+}
+
+function injectIconSymbols(root) {
+  if (!root || root.querySelector("svg[data-quiz-icons]")) {
+    return;
+  }
+
+  const definitions = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "svg",
+  );
+
+  definitions.dataset.quizIcons = "true";
+  definitions.setAttribute("style", "display:none");
+
+  for (const id of Object.values(ICON_IDS)) {
+    const symbol = document.getElementById(id);
+
+    if (symbol) {
+      definitions.appendChild(symbol.cloneNode(true));
+    }
+  }
+
+  root.appendChild(definitions);
 }
 
 function styleIconButton(button) {
@@ -285,6 +308,7 @@ function enhanceHeader(shell, block, source, language) {
     }
 
     applyButtonStyles(block);
+    injectIconSymbols(block.shadowRoot);
     setupCopyButton(block, source);
     setupPreviewButton(shell, block, source, language);
 
