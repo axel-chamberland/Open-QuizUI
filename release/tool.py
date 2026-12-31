@@ -2001,6 +2001,22 @@ th {
 
   <body class="app-loading">
     <svg style="display: none">
+      <symbol id="icon-reveal" viewBox="0 0 24 24">
+        <path
+          d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+        />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="icon-hide" viewBox="0 0 24 24">
+        <path
+          d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"
+        />
+        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+        <path
+          d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"
+        />
+        <path d="m2 2 20 20" />
+      </symbol>
       <symbol id="icon-fullscreen" viewBox="0 0 24 24">
         <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
       </symbol>
@@ -2251,10 +2267,7 @@ th {
               class="lucide lucide-eye"
               aria-hidden="true"
             >
-              <path
-                d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
-              />
-              <circle cx="12" cy="12" r="3" />
+              <use href="#icon-reveal"></use>
             </svg>
           </button>
           <button
@@ -2411,10 +2424,7 @@ th {
               class="lucide lucide-eye"
               aria-hidden="true"
             >
-              <path
-                d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
-              />
-              <circle cx="12" cy="12" r="3" />
+              <use href="#icon-reveal"></use>
             </svg>
           </button>
 
@@ -4452,53 +4462,17 @@ async function handleAnswer(index, button) {
     }
   }
 }
-var REVEAL_ICON = `<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
-  class="lucide lucide-eye"
-  aria-hidden="true"
->
-  <path
-    d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
-  />
-  <circle cx="12" cy="12" r="3" />
-</svg>`;
-var HIDE_ICON = `<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
-  class="lucide lucide-eye-off"
-  aria-hidden="true"
->
-  <path
-    d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"
-  />
-  <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
-  <path
-    d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"
-  />
-  <path d="m2 2 20 20" />
-</svg>`;
 function updateRevealButtons() {
   const revealed = state.answerRevealed;
   const label = revealed ? "Hide answer" : "Reveal answer";
+  const icon2 = revealed ? "#icon-hide" : "#icon-reveal";
+  const iconClass = revealed ? "lucide lucide-eye-off" : "lucide lucide-eye";
   document.querySelectorAll(".reveal-button").forEach((button) => {
     button.title = label;
     button.setAttribute("aria-label", label);
-    button.innerHTML = revealed ? HIDE_ICON : REVEAL_ICON;
+    const svg = button.querySelector("svg");
+    svg?.setAttribute("class", iconClass);
+    svg?.querySelector("use")?.setAttribute("href", icon2);
   });
 }
 function revealAnswer() {
