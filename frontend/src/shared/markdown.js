@@ -12,7 +12,13 @@ const CODE_BLOCK_HTML =
 const CODE_BLOCK_BODY = /(<code\b[^>]*>)([\s\S]*?)(<\/code>)/;
 
 // A Markdown fence still present in frontend-only text: ```lang\n…\n```.
-const CODE_FENCE = /^```([\w+-]*)[^\S\n]*\n([\s\S]*?)^```/gm;
+// The closing fence must be at least as long as the opening one.
+const CODE_FENCE =
+  /^(`{3,})([\w+-]*)[^\S\n]*\n([\s\S]*?)^[ \t]*\1`*[^\S\n]*$/gm;
+
+// An inline code span, delimited by matching runs of backticks so the
+// backticks of a longer fence are not paired off as empty spans.
+const INLINE_CODE = /(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g;
 
 // A paragraph holding one or more preformatted blocks, either kept whole by
 // the backend or protected while the surrounding Markdown was rendered.
@@ -90,13 +96,13 @@ export function renderMarkdown(text, mathReady) {
   text = text.replace(CODE_BLOCK_HTML, (block) =>
     protect(codeBlockHtml(block)),
   );
-  text = text.replace(CODE_FENCE, (_, language, content) =>
+  text = text.replace(CODE_FENCE, (_, fence, language, content) =>
     protect(fencedCodeHtml(language, content)),
   );
 
   // Protect inline code.
   // Everything between backticks is treated literally.
-  text = text.replace(/`([^`]*?)`/g, (_, content) =>
+  text = text.replace(INLINE_CODE, (_, ticks, content) =>
     protect(`<code>${escapeHtml(content)}</code>`),
   );
 
@@ -308,8 +314,15 @@ export function toMarkdown(text) {
         const code = node.querySelector(":scope > code");
         const value = code ? code.textContent : node.textContent;
         const language = codeLanguage(code);
+        const content = value.replace(/\n+$/, "");
+        const backtickRuns = content.match(/`+/g) || [];
+        const fenceLength = Math.max(
+          3,
+          ...backtickRuns.map((run) => run.length + 1),
+        );
+        const fence = "`".repeat(fenceLength);
 
-        return `\n\n\`\`\`${language}\n${value.replace(/\n+$/, "")}\n\`\`\`\n\n`;
+        return `\n\n${fence}${language}\n${content}\n${fence}\n\n`;
       }
 
       // Lists

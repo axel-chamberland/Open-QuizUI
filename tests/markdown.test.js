@@ -269,4 +269,41 @@ describe("fenced code blocks", () => {
       expect(holder.querySelector("code").textContent).toBe(source);
     }
   });
+
+  it("keeps a longer fence's content raw, including shorter backticks", () => {
+    const html = renderMarkdown(
+      "Read this:\n\n````markdown\n```html\n<svg></svg>\n```\n````",
+      false,
+    );
+    const holder = document.createElement("div");
+    holder.innerHTML = html;
+
+    expect(holder.querySelector("svg")).toBeNull();
+    expect(holder.querySelector("code").className).toBe("language-markdown");
+    expect(holder.querySelector("code").textContent).toBe(
+      "```html\n<svg></svg>\n```\n",
+    );
+  });
+
+  it("uses a longer fence and keeps the language when copying back", () => {
+    const html =
+      '<pre><code class="language-markdown">```html\n&lt;svg&gt;&lt;/svg&gt;\n```\n</code></pre>';
+    expect(toMarkdown(html)).toBe(
+      "````markdown\n```html\n<svg></svg>\n```\n````",
+    );
+  });
+
+  it("keeps a multi-backtick inline span literal", () => {
+    const html = renderMarkdown(
+      "A fenced ```html block with `<svg></svg>` inside```",
+      false,
+    );
+    const holder = document.createElement("div");
+    holder.innerHTML = html;
+
+    expect(holder.querySelector("svg")).toBeNull();
+    expect(holder.querySelector("code").textContent).toBe(
+      "html block with `<svg></svg>` inside",
+    );
+  });
 });

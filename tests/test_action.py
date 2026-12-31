@@ -236,3 +236,19 @@ def test_fenced_html_becomes_literal_code_with_language(backend):
         '<p>Read this:</p>\n<pre><code class="language-html">'
         "&lt;svg&gt;**text**&lt;/svg&gt;\n</code></pre>"
     )
+
+
+@pytest.mark.parametrize("backend", [quiz_function, quiz_tool])
+def test_nested_fences_stay_raw_inside_a_longer_fence(backend):
+    html = backend._markdown_to_html(
+        "Read this:\n\n````markdown\n```html\n<svg>**text**</svg>\n```\n````"
+    )
+    assert html == (
+        '<p>Read this:</p>\n<pre><code class="language-markdown">'
+        "```html\n&lt;svg&gt;**text**&lt;/svg&gt;\n```\n</code></pre>"
+    )
+
+
+def test_clean_message_preserves_nested_fences():
+    text = "Read this:\n\n````markdown\n```html\n<svg>\n```\n````"
+    assert clean_message(text, True, True) == text

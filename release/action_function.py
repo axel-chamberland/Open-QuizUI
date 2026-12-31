@@ -1502,18 +1502,10 @@ def clean_message(text: str, strip_refs: bool, strip_end_brackets: bool):
     )
 
     # Protect fenced code blocks first.
-    text = re.sub(
-        r"```[\s\S]*?```",
-        protect,
-        text,
-    )
+    text = re.sub(FENCED_CODE, protect, text, flags=re.MULTILINE)
 
     # Protect inline code spans.
-    text = re.sub(
-        r"`[^`\n]*`",
-        protect,
-        text,
-    )
+    text = re.sub(INLINE_CODE_LINE, protect, text)
 
     # Keep display math intact when stripping trailing bracketed hints.
     text = re.sub(BACKSLASH_MATH, protect, text)
@@ -1593,15 +1585,25 @@ def clean_text(text: str) -> str:
 BACKSLASH_MATH = r"\\\([^\r\n]*?\\\)|\\\[[\s\S]*?\\\]"
 
 # A fenced code block, from the opening fence to its matching closing fence.
-FENCED_CODE = r"^[ \t]*`{3,}[^\n]*\n[\s\S]*?^[ \t]*`{3,}[ \t]*$"
+# The closing fence must be at least as long as the opening one, so a
+# shorter fence inside a longer block stays raw code.
+FENCED_CODE = (
+    r"(?P<fence>(?P<fence_marker>`{3,})[^\n]*\n"
+    r"[\s\S]*?^[ \t]*(?P=fence_marker)`*[^\S\n]*$)"
+)
+
+# An inline code span, delimited by matching runs of backticks so the
+# backticks of a longer fence are not paired off as empty spans.
+INLINE_CODE = r"(?<!`)(?P<ticks>`+)(?!`)[\s\S]*?(?<!`)(?P=ticks)(?!`)"
+INLINE_CODE_LINE = r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)"
 
 # Everything the Markdown conversion must leave untouched: fenced code,
 # inline code, math and escaped asterisks. The fence comes first so a
 # block holding backticks or dollars is not split by the inline patterns.
 PROTECTED_MARKDOWN = "|".join(
     [
-        r"(?P<fence>" + FENCED_CODE + r")",  # ``` ... ```
-        r"`[^`]*`",  # inline code
+        FENCED_CODE,  # ``` ... ```
+        INLINE_CODE,  # `...`
         r"\$\$[\s\S]*?\$\$",  # $$ display math $$
         r"\$(?!\$)[^\r\n]*?\$(?!\$)",  # $ inline math $
         BACKSLASH_MATH,  # \( ... \) and \[ ... \]
@@ -4103,7 +4105,8 @@ function escapeHtml(value) {
 }
 var CODE_BLOCK_HTML = /<pre\b[^>]*>\s*<code\b[^>]*>[\s\S]*?<\/code>\s*<\/pre>/g;
 var CODE_BLOCK_BODY = /(<code\b[^>]*>)([\s\S]*?)(<\/code>)/;
-var CODE_FENCE = /^```([\w+-]*)[^\S\n]*\n([\s\S]*?)^```/gm;
+var CODE_FENCE = /^(`{3,})([\w+-]*)[^\S\n]*\n([\s\S]*?)^[ \t]*\1`*[^\S\n]*$/gm;
+var INLINE_CODE = /(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g;
 var PARAGRAPH_WITH_CODE = /<p>([\s\S]*?)<\/p>/g;
 var CODE_BLOCK = /(<pre\b[^>]*>[\s\S]*?<\/pre>)/g;
 function needsEscaping(body) {
@@ -4146,11 +4149,11 @@ function renderMarkdown(text, mathReady) {
   );
   text = text.replace(
     CODE_FENCE,
-    (_, language, content) => protect(fencedCodeHtml(language, content))
+    (_, fence, language, content) => protect(fencedCodeHtml(language, content))
   );
   text = text.replace(
-    /`([^`]*?)`/g,
-    (_, content) => protect(`<code>${escapeHtml(content)}</code>`)
+    INLINE_CODE,
+    (_, ticks, content) => protect(`<code>${escapeHtml(content)}</code>`)
   );
   text = text.replace(
     /\$\$[\s\S]*?\$\$|\$(?!\$)[^\r\n]*?\$(?!\$)|\\\([^\r\n]*?\\\)|\\\[[\s\S]*?\\\]/g,
@@ -4216,7 +4219,10 @@ function svgToMarkdown(svg) {
   const labels = [];
   const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const label = node.data.replace(/[&<>\[\]()*_`$|!~\\\r\n]/g, (char) => `&#${char.charCodeAt(0)};`);
+    const label = node.data.replace(
+      /[&<>\[\]()*_`$|!~\\\r\n]/g,
+      (char) => `&#${char.charCodeAt(0)};`
+    );
     node.data = `${prefix}${labels.push(label) - 1};`;
   }
   return copy.outerHTML.replace(/\r?\n/g, " ").replace(new RegExp(`${prefix}(\\d+);`, "g"), (_, index) => labels[index]);
@@ -4295,11 +4301,18 @@ function toMarkdown(text) {
         const code = node.querySelector(":scope > code");
         const value = code ? code.textContent : node.textContent;
         const language = codeLanguage(code);
+        const content2 = value.replace(/\n+$/, "");
+        const backtickRuns = content2.match(/`+/g) || [];
+        const fenceLength = Math.max(
+          3,
+          ...backtickRuns.map((run) => run.length + 1)
+        );
+        const fence = "`".repeat(fenceLength);
         return `
 
-\`\`\`${language}
-${value.replace(/\n+$/, "")}
-\`\`\`
+${fence}${language}
+${content2}
+${fence}
 
 `;
       }
