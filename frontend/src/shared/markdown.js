@@ -7,7 +7,8 @@ function escapeHtml(value) {
 }
 
 // A code block the backend already turned into HTML: <pre><code>…</code></pre>.
-const CODE_BLOCK_HTML = /<pre\b[^>]*>\s*<code\b[^>]*>[\s\S]*?<\/code>\s*<\/pre>/g;
+const CODE_BLOCK_HTML =
+  /<pre\b[^>]*>\s*<code\b[^>]*>[\s\S]*?<\/code>\s*<\/pre>/g;
 const CODE_BLOCK_BODY = /(<code\b[^>]*>)([\s\S]*?)(<\/code>)/;
 
 // A Markdown fence still present in frontend-only text: ```lang\n…\n```.
@@ -33,8 +34,10 @@ function needsEscaping(body) {
  * the body keeps the <code> tag and its language class intact.
  */
 function codeBlockHtml(block) {
-  return block.replace(CODE_BLOCK_BODY, (_, opening, body, closing) =>
-    opening + (needsEscaping(body) ? escapeHtml(body) : body) + closing,
+  return block.replace(
+    CODE_BLOCK_BODY,
+    (_, opening, body, closing) =>
+      opening + (needsEscaping(body) ? escapeHtml(body) : body) + closing,
   );
 }
 
@@ -189,7 +192,10 @@ function svgToMarkdown(svg) {
   const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     // Keep label punctuation literal through Markdown and table parsing.
-    const label = node.data.replace(/[&<>\[\]()*_`$|!~\\\r\n]/g, (char) => `&#${char.charCodeAt(0)};`);
+    const label = node.data.replace(
+      /[&<>\[\]()*_`$|!~\\\r\n]/g,
+      (char) => `&#${char.charCodeAt(0)};`,
+    );
     node.data = `${prefix}${labels.push(label) - 1};`;
   }
   return copy.outerHTML

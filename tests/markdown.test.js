@@ -183,14 +183,16 @@ it("escapes unmatched HTML tags", () => {
 
 describe("inline SVG quiz export", () => {
   it("preserves SVG geometry and labels when copying a quiz in either format", async () => {
-    const { formatQuizAsText, formatQuizAsFlashcards } = await import(
-      "../frontend/src/shared/formatting.js"
-    );
+    const { formatQuizAsText, formatQuizAsFlashcards } =
+      await import("../frontend/src/shared/formatting.js");
     const question = `<p>Read the diagram.</p><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 20">
       <path d="M 0 5 L 60 5" />
       <svg x="2"><text x="5" y="15">[Site A](https://example.org) | B &amp; C</text></svg>
     </svg></span>`;
-    const quiz = { title: "Diagrams", questions: [{ question, options: ["A", "B"], correct_index: 0 }] };
+    const quiz = {
+      title: "Diagrams",
+      questions: [{ question, options: ["A", "B"], correct_index: 0 }],
+    };
     for (const copy of [formatQuizAsText, formatQuizAsFlashcards]) {
       const output = copy(quiz);
       const markup = output.match(/<svg\b[^\n]*<\/svg>/)?.[0];
@@ -199,8 +201,12 @@ describe("inline SVG quiz export", () => {
       expect(markup).not.toContain("|");
       const holder = document.createElement("div");
       holder.innerHTML = markup;
-      expect(holder.querySelector("svg").getAttribute("viewBox")).toBe("0 0 60 20");
-      expect(holder.querySelector("svg path").getAttribute("d")).toBe("M 0 5 L 60 5");
+      expect(holder.querySelector("svg").getAttribute("viewBox")).toBe(
+        "0 0 60 20",
+      );
+      expect(holder.querySelector("svg path").getAttribute("d")).toBe(
+        "M 0 5 L 60 5",
+      );
       expect(holder.querySelector("svg svg text").textContent).toBe(
         "[Site A](https://example.org) | B & C",
       );
@@ -210,7 +216,10 @@ describe("inline SVG quiz export", () => {
 
 describe("fenced code blocks", () => {
   it("keeps a fence out of its paragraph and shows its HTML literally", () => {
-    const html = renderMarkdown("<p>Before\n```html\n<svg></svg>\n```\nAfter</p>", false);
+    const html = renderMarkdown(
+      "<p>Before\n```html\n<svg></svg>\n```\nAfter</p>",
+      false,
+    );
     const holder = document.createElement("div");
     holder.innerHTML = html;
 
@@ -224,27 +233,33 @@ describe("fenced code blocks", () => {
   });
 
   it("keeps the language of a backend code block", () => {
-    const html = '<pre><code class="language-html">&lt;svg&gt;**text**&lt;/svg&gt;\n</code></pre>';
+    const html =
+      '<pre><code class="language-html">&lt;svg&gt;**text**&lt;/svg&gt;\n</code></pre>';
     const holder = document.createElement("div");
     holder.innerHTML = renderMarkdown(html, false);
 
-    expect(holder.querySelector("code").textContent).toBe("<svg>**text**</svg>\n");
+    expect(holder.querySelector("code").textContent).toBe(
+      "<svg>**text**</svg>\n",
+    );
     expect(holder.querySelector("svg")).toBeNull();
   });
 
   it("round-trips the language when copying back to Markdown", () => {
-    const html = '<pre><code class="language-html">&lt;svg&gt;**text**&lt;/svg&gt;\n</code></pre>';
+    const html =
+      '<pre><code class="language-html">&lt;svg&gt;**text**&lt;/svg&gt;\n</code></pre>';
     expect(toMarkdown(html)).toBe("```html\n<svg>**text**</svg>\n```");
   });
 
   it("shows raw and backend-escaped code identically", () => {
-    const source = '<svg><circle fill="#2563eb"/><text>A &amp; B</text></svg>\n';
+    const source =
+      '<svg><circle fill="#2563eb"/><text>A &amp; B</text></svg>\n';
     const encoded = source
       .replaceAll("&", "&amp;")
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;");
-    const block = (body) => `<pre><code class="language-html">${body}</code></pre>`;
+    const block = (body) =>
+      `<pre><code class="language-html">${body}</code></pre>`;
 
     for (const body of [source, encoded]) {
       const holder = document.createElement("div");
