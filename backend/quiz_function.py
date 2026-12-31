@@ -160,8 +160,9 @@ class Action:
         spaced_repetition: bool = Field(
             default=False,
             description=(
-                "Start the quiz in spaced repetition mode when it loads. Loads the FSRS "
-                "scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; requires Internet access."
+                "Disabled by default. Start the quiz in spaced repetition mode when it "
+                "loads. Loads the FSRS scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; "
+                "requires Internet access."
             ),
         )
 
@@ -309,8 +310,9 @@ class Action:
         spaced_repetition: bool = Field(
             default=False,
             description=(
-                "Start the quiz in spaced repetition mode when it loads. Loads the FSRS "
-                "scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; requires Internet access."
+                "Disabled by default. Start the quiz in spaced repetition mode when it "
+                "loads. Loads the FSRS scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; "
+                "requires Internet access."
             ),
         )
 
