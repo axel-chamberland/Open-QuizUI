@@ -1,6 +1,55 @@
 # Release Notes
 
-## 3.0 - 2026-10-19
+## 3.0.1 — 2026-12-31
+
+This is a minor release which introduces Enhanced Code Blocks and fixes for LaTeX, SVGs, flashcards, question parsing and a few other tweaks. 3.1.0 should be released in the coming week with some features you can peak at in the issues tab on the GitHub. I’ve also been working on another project which uses Open QuizUI as the UI for quizzes (unrelated to Open WebUI) that will be revealed at the same time.
+
+### Enhanced Code Blocks
+
+<p align="center">
+  <img src="../examples/code_blocks.png" alt="Enhanced Code Blocks">
+</p>
+
+- Fenced code blocks now render with syntax highlighting, a language label, line numbers, a **Copy** button and a **Preview** button for HTML/SVG blocks. Preview replaces the code inside the block with a sandboxed iframe.
+- Enhanced Code Blocks use **@profpowell/code-block** from the jsDelivr CDN, controlled by the new **`enhanced_code_blocks`** valve (off by default, with a user override for the Action function). When off, or if the CDN fails to load, blocks render as plain `<pre><code>` with no controls.
+- Longer fences containing shorter fences and inline code spans now parse correctly, and inline code has its own styling. Copying a quiz to Markdown keeps the code block language.
+
+### Reveal-answer button
+
+- Clicking the reveal-answer eye button again hides the answer for both multiple-choice questions and flashcards, and switches the button back to the eye icon.
+
+### Answering
+
+- The new **Maximum Attempts** (`max_attempts`) valve sets the default number of wrong choices allowed before revealing the answer; 0 uses all choices but one. The editor's **Additional Settings** can override it per quiz.
+
+### Bug fixes
+
+- Added support for LaTeX delimited with `\(...\)` and `\[...\]`. TeX escapes and the plain-text fallback are preserved.
+- Escaped asterisks (`\*`) render as literal asterisks.
+- Answer keys written as Markdown headings (`### 1. B`) are recognized, including multiline explanations and lettered lists. Punctuation and em-dash separators in explanations and answer keys are kept.
+- The last question in an answer key keeps all paragraphs of its explanation instead of cutting off at the first blank line.
+- Inline SVGs keep their markup and text labels when a quiz is copied to Markdown, and render when that Markdown is pasted back into a quiz.
+- Custom `question_pattern` and `choice_pattern` valves are now passed to the question parser.
+- The Tool now returns an error asking the model to retry when the quiz title is not text, instead of rendering the quiz with that value as its title.
+- Restoring defaults no longer fails when browser storage is blocked.
+- Quiz text containing placeholder strings such as `__LIGHT_THEME__` is preserved.
+- Fullscreen flashcard mode now keeps a top margin above the card.
+
+### Changed
+
+- Toggle valves are named after their features instead of starting with `enable_`: **Render LaTeX** (`render_latex`), **Enhanced Code Blocks** (`enhanced_code_blocks`), **Include Explanations** (`include_explanations`), and **Spaced Repetition** (`spaced_repetition`). Values saved under the old keys are ignored, so re-check the function's valves after upgrading.
+- The FSRS editor toggles **Fuzz** and **Short-term scheduling** no longer start with Enable.
+
+### Upgrading / Installing
+
+Replace both functions with the files from this release:
+
+- **Admin Panel → Functions**, re-import [`release/action_function.py`](https://github.com/axel-chamberland/Open-QuizUI/blob/main/release/action_function.py)
+- **Workspace → Tools**, re-import [`release/tool.py`](https://github.com/axel-chamberland/Open-QuizUI/blob/main/release/tool.py)
+
+Turn on **Enhanced Code Blocks** (`enhanced_code_blocks`) to render fenced code blocks with syntax highlighting, copy and HTML/SVG preview.
+
+## 3.0 — 2026-10-19
 
 ### Introducing Open QuizUI 3.0
 

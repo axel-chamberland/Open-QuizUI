@@ -6,11 +6,12 @@ Open QuizUI is a tool / action function for displaying interactive multiple-choi
 
 [Showcase Quiz: Click here to test it online!](https://axel-chamberland.github.io/Open-QuizUI/examples/Feature_Showcase.html)
 
-- Render MathJax for LaTeX expressions¹
+- Render LaTeX expressions with MathJax¹
+- Enhanced Code Blocks with syntax highlighting, copy and HTML/SVG preview¹
 - Full-screen / focus mode²
 - Separate light/dark themes
 - Multiple-choice quizzes or flashcards, parsed from one message
-- Optional spaced repetition review (FSRS)
+- Optional spaced repetition review (FSRS)¹
 - Save a quiz as an HTML file, or copy it back out as text to keep and reuse (works outside Open WebUI)
 - Add, remove, reorder and edit questions after generation, from the quiz page
 - Embed anything with HTML (images, videos, iframes, etc.)
@@ -19,9 +20,9 @@ Open QuizUI is a tool / action function for displaying interactive multiple-choi
 - Optional per-question explanations shown after answering
 - Fits nicely on small screens
 
-¹ MathJax must be enabled in the function's valves (settings) for LaTeX expressions to render.
+¹ Off by default. Turn on **Render LaTeX** (`render_latex`), **Enhanced Code Blocks** (`enhanced_code_blocks`) or **Spaced Repetition** (`spaced_repetition`) in the function's valves (settings). The libraries (`mathjax@3`, `@profpowell/code-block` and `ts-fsrs@5.4.2`) load from the jsDelivr CDN; code blocks render as plain text when off or offline.
 
-² On WebKit-based browsers on iOS/iPadOS, full-screen mode requires **"iframe Sandbox Allow Same Origin"** to be enabled in Open WebUI's interface settings.
+² On WebKit-based browsers (iOS/iPadOS), enable **"iframe Sandbox Allow Same Origin"** in Open WebUI's interface settings.
 
 ## Example
 
