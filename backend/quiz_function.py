@@ -3,7 +3,7 @@ title: QuizUI
 author: Axel Chamberland
 git_url: https://github.com/axel-chamberland/OpenQuizUI
 description: Converts a multiple-choice quiz or flashcard message into an interactive HTML quiz.
-version: 3.0
+version: 3.0.1
 """
 
 import random

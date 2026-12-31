@@ -1,6 +1,6 @@
 [project]
 name = "openquizui"
-version = "3.0.0"
+version = "3.0.1"
 description = "This is a tool / action function for displaying multiple choice and flashcard quizzes inside Open WebUI."
 readme = "README.md"
 requires-python = ">=3.12"

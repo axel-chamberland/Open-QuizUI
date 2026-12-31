@@ -3,7 +3,7 @@ title: QuizUI
 author: Axel Chamberland
 git_url: https://github.com/axel-chamberland/OpenQuizUI
 description: This tool allows large language models to generate interactive multiple-choice quizzes and flashcards.
-version: 3.0
+version: 3.0.1
 licence: MIT
 """
 
