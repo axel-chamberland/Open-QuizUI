@@ -438,7 +438,13 @@ export async function handleAnswer(index, button) {
     saveStats();
     state.wrongAnswerCount++;
 
-    if (state.wrongAnswerCount === state.currentQuestion.options.length - 1) {
+    const optionCount = state.currentQuestion.options.length;
+    const maxAttempts =
+      Number.isInteger(state.maxAttempts) && state.maxAttempts > 0
+        ? Math.min(state.maxAttempts, optionCount - 1)
+        : optionCount - 1;
+
+    if (state.wrongAnswerCount >= maxAttempts) {
       revealAnswer();
     }
   }

@@ -17,6 +17,7 @@ export function downloadQuizHTML() {
     renderLatex: state.mathReady,
     enhancedCodeBlocks: state.codeBlocks,
     quiz: { ...state.quiz, questions },
+    maxAttempts: state.maxAttempts,
     // srs appdata
     srsOnLoad: state.srs,
     srsQueueSize: state.srsQueueSize,

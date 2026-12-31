@@ -543,6 +543,9 @@ describe("handleAnswer", () => {
     state.questionResults = [UNANSWERED];
     state.questionAnswers = [null];
     state.wrongAnswerCount = 0;
+    state.maxAttempts = 0;
+    state.answerRevealed = false;
+    document.body.classList.remove("answer-revealed");
     state.optionButtons = document.querySelectorAll("#options button");
 
     vi.clearAllMocks();
@@ -585,6 +588,42 @@ describe("handleAnswer", () => {
     handleAnswer(2, state.optionButtons[2]);
 
     expect(state.questionAnswers[0]).toBe(0);
+  });
+
+  it("reveals the answer after all but one option by default", () => {
+    handleAnswer(0, state.optionButtons[0]);
+
+    expect(state.answerRevealed).toBe(false);
+
+    handleAnswer(2, state.optionButtons[2]);
+
+    expect(state.answerRevealed).toBe(true);
+    expect(state.optionButtons[1].classList.contains("correct")).toBe(true);
+  });
+
+  it("reveals the answer when the maximum attempts is reached", () => {
+    state.maxAttempts = 1;
+
+    handleAnswer(0, state.optionButtons[0]);
+
+    expect(state.answerRevealed).toBe(true);
+    expect(state.optionButtons[0].classList.contains("wrong")).toBe(true);
+    expect(state.optionButtons[1].classList.contains("correct")).toBe(true);
+    state.optionButtons.forEach((button) => {
+      expect(button.disabled).toBe(true);
+    });
+  });
+
+  it("caps the maximum attempts at all but one option", () => {
+    state.maxAttempts = 5;
+
+    handleAnswer(0, state.optionButtons[0]);
+
+    expect(state.answerRevealed).toBe(false);
+
+    handleAnswer(2, state.optionButtons[2]);
+
+    expect(state.answerRevealed).toBe(true);
   });
 });
 

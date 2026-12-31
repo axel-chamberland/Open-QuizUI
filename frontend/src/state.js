@@ -17,6 +17,7 @@ export const state = {
   mode: null,
 
   wrongAnswerCount: 0,
+  maxAttempts: 0,
 
   optionButtons: [],
   currentQuestion: null,

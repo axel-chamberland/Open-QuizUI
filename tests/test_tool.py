@@ -87,6 +87,7 @@ async def test_generate_quiz_flashcard(quiz_tool):
 
     assert app_data["mode"] == "flashcard"
     assert app_data["enhancedCodeBlocks"] is False
+    assert app_data["maxAttempts"] == 0
     assert app_data["quiz"]["questions"][0]["options"] == ["<p>4</p>"]
     assert app_data["quiz"]["questions"][0]["question"] == "<p>What is 2+2?</p>"
     assert app_data["quiz"]["questions"][0]["correct_index"] == 0
@@ -192,3 +193,24 @@ async def test_generate_code_blocks_valve(quiz_tool):
 
     assert match is not None
     assert json.loads(match.group(1))["enhancedCodeBlocks"] is False
+
+
+@pytest.mark.asyncio
+async def test_generate_max_attempts_valve(quiz_tool):
+    title = "Max Attempts Quiz"
+    questions = [{"question": "What is 2+2?", "answer": "4", "distractors": ["3"]}]
+    quiz_tool.valves.max_attempts = 1
+
+    response = await quiz_tool.generate_quiz(title, questions)
+
+    assert isinstance(response, HTMLResponse)
+
+    body = response.body.decode("utf-8")
+    match = re.search(
+        r'<script id="app-data" type="application/json">(.*?)</script>',
+        body,
+        re.DOTALL,
+    )
+
+    assert match is not None
+    assert json.loads(match.group(1))["maxAttempts"] == 1

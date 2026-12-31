@@ -42,5 +42,6 @@ sys.stdout.write(
         spaced_repetition_queue_size=payload["srsQueueSize"],
         spaced_repetition=payload["srsOnLoad"],
         enhanced_code_blocks=payload.get("enhancedCodeBlocks", False),
+        max_attempts=payload.get("maxAttempts", 0),
     )
 )

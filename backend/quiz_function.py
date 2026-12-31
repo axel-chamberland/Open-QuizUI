@@ -50,6 +50,16 @@ class Action:
             description="Attempt to include an explanation for each question if one exists",
         )
 
+        max_attempts: int = Field(
+            default=0,
+            ge=0,
+            title="Maximum Attempts",
+            description=(
+                "Maximum wrong choices allowed before revealing the answer. "
+                "0 uses all choices but one."
+            ),
+        )
+
         strip_references: bool = Field(
             default=True,
             description="Remove reference-style link definitions: [id]: url",
@@ -198,6 +208,16 @@ class Action:
         include_explanations: bool = Field(
             default=True,
             description="Attempt to include an explanation for each question if one exists",
+        )
+
+        max_attempts: int = Field(
+            default=0,
+            ge=0,
+            title="Maximum Attempts",
+            description=(
+                "Maximum wrong choices allowed before revealing the answer. "
+                "0 uses all choices but one."
+            ),
         )
 
         strip_references: bool = Field(
@@ -462,6 +482,7 @@ class Action:
                 valves.spaced_repetition_queue_size,
                 valves.spaced_repetition,
                 valves.enhanced_code_blocks,
+                valves.max_attempts,
             )
 
             return HTMLResponse(
@@ -1740,5 +1761,6 @@ def wrap_html(
     spaced_repetition_queue_size=20,
     spaced_repetition: bool = False,
     enhanced_code_blocks: bool = False,
+    max_attempts: int = 0,
 ):
     return "__HTML_PLACEHOLDER__"

@@ -142,6 +142,16 @@ class Tools:
             ),
         )
 
+        max_attempts: int = Field(
+            default=0,
+            ge=0,
+            title="Maximum Attempts",
+            description=(
+                "Maximum wrong choices allowed before revealing the answer. "
+                "0 uses all choices but one."
+            ),
+        )
+
         quiz_mode: Literal["multiple-choice questions", "flashcards"] = Field(
             default="multiple-choice questions",
             description=(
@@ -385,6 +395,7 @@ class Tools:
                 self.valves.spaced_repetition_queue_size,
                 self.valves.spaced_repetition,
                 self.valves.enhanced_code_blocks,
+                self.valves.max_attempts,
             )
             return HTMLResponse(
                 content=content,
@@ -742,6 +753,7 @@ def wrap_html(
     spaced_repetition_queue_size=20,
     spaced_repetition: bool = False,
     enhanced_code_blocks: bool = False,
+    max_attempts: int = 0,
 ):
 
     import json
@@ -752,6 +764,7 @@ def wrap_html(
         "mode": default_mode,
         "srsQueueSize": spaced_repetition_queue_size,
         "requestRetention": request_retention,
+        "maxAttempts": int(max_attempts),
         "srsOnLoad": bool(spaced_repetition),
         "quiz": quiz,
     }
@@ -2734,6 +2747,25 @@ th {
             Additional Settings
           </summary>
           <div class="editor-section">
+            <p class="editor-section-title">Answering</p>
+            <div class="editor-settings">
+              <label>
+                <span>Maximum attempts:</span>
+                <input
+                  type="number"
+                  id="editor-max-attempts"
+                  min="1"
+                  step="1"
+                  placeholder="All but one"
+                />
+              </label>
+            </div>
+            <p class="editor-section-hint">
+              Wrong choices allowed before revealing the answer. Leave empty for
+              all but one.
+            </p>
+          </div>
+          <div class="editor-section">
             <p class="editor-section-title">Review Scheduling (FSRS)</p>
             <div class="editor-settings">
               <label>
@@ -3080,6 +3112,7 @@ var state = {
   quiz: null,
   mode: null,
   wrongAnswerCount: 0,
+  maxAttempts: 0,
   optionButtons: [],
   currentQuestion: null,
   answerRevealed: false,
@@ -4489,7 +4522,9 @@ async function handleAnswer(index, button) {
     }
     saveStats();
     state.wrongAnswerCount++;
-    if (state.wrongAnswerCount === state.currentQuestion.options.length - 1) {
+    const optionCount = state.currentQuestion.options.length;
+    const maxAttempts = Number.isInteger(state.maxAttempts) && state.maxAttempts > 0 ? Math.min(state.maxAttempts, optionCount - 1) : optionCount - 1;
+    if (state.wrongAnswerCount >= maxAttempts) {
       revealAnswer();
     }
   }
@@ -4662,6 +4697,7 @@ function downloadQuizHTML() {
     renderLatex: state.mathReady,
     enhancedCodeBlocks: state.codeBlocks,
     quiz: { ...state.quiz, questions },
+    maxAttempts: state.maxAttempts,
     // srs appdata
     srsOnLoad: state.srs,
     srsQueueSize: state.srsQueueSize,
@@ -5288,7 +5324,9 @@ function openEditor() {
 var additionalSettingsSnapshot = null;
 function getEditorSettingsValues() {
   const edit = (id) => document.getElementById(id);
+  const maxAttemptsValue = edit("editor-max-attempts").value.trim();
   return {
+    maxAttempts: maxAttemptsValue === "" ? 0 : parseInt(maxAttemptsValue, 10),
     srsQueueSize: parseInt(edit("editor-srs-queue-size").value, 10),
     srsConfig: {
       request_retention: parseFloat(
@@ -5305,6 +5343,7 @@ function getEditorSettingsValues() {
 }
 function loadAdditionalSettings() {
   const config = state.srsConfig;
+  document.getElementById("editor-max-attempts").value = state.maxAttempts > 0 ? state.maxAttempts : "";
   document.getElementById("editor-srs-queue-size").value = state.srsQueueSize;
   document.getElementById("editor-fsrs-request-retention").value = config.request_retention;
   document.getElementById("editor-fsrs-maximum-interval").value = config.maximum_interval;
@@ -5345,9 +5384,12 @@ function validateAdditionalSettings() {
   );
   const intervalInput = document.getElementById("editor-fsrs-maximum-interval");
   const queueInput = document.getElementById("editor-srs-queue-size");
+  const maxAttemptsInput = document.getElementById("editor-max-attempts");
   const retention = parseFloat(retentionInput.value);
   const maximumInterval = parseInt(intervalInput.value, 10);
   const queueSize = parseInt(queueInput.value, 10);
+  const maxAttemptsRaw = maxAttemptsInput.value.trim();
+  const maxAttempts = maxAttemptsRaw === "" ? 0 : parseInt(maxAttemptsRaw, 10);
   let valid = true;
   const check = (input, condition) => {
     input.classList.remove("input-error");
@@ -5365,9 +5407,13 @@ function validateAdditionalSettings() {
     Number.isInteger(maximumInterval) && maximumInterval >= 1
   );
   check(queueInput, Number.isInteger(queueSize) && queueSize >= 1);
+  check(
+    maxAttemptsInput,
+    maxAttemptsRaw === "" || Number.isInteger(maxAttempts) && maxAttempts >= 1
+  );
   if (!valid) {
     showAlert(
-      "Invalid Additional Settings: request retention must be between 0 and 1, and the other values must be positive integers."
+      "Invalid Additional Settings: request retention must be between 0 and 1, and the other values must be positive integers (Maximum attempts may be left empty)."
     );
   }
   return valid;
@@ -5464,10 +5510,12 @@ function applyAdditionalSettings() {
   const settingsChanged = JSON.stringify(values) !== additionalSettingsSnapshot;
   setSRSConfig(values.srsConfig);
   state.srsQueueSize = values.srsQueueSize;
+  state.maxAttempts = values.maxAttempts;
   if (settingsChanged) {
     saveAppDataOverrides(state.quizStorageKey, {
       srsConfig: { ...state.srsConfig },
-      srsQueueSize: state.srsQueueSize
+      srsQueueSize: state.srsQueueSize,
+      maxAttempts: state.maxAttempts
     });
   }
   return settingsChanged;
@@ -6229,6 +6277,7 @@ try {
 }
 initializeState(quiz);
 state.srsQueueSize = appData.srsQueueSize;
+state.maxAttempts = Number.isInteger(appData.maxAttempts) && appData.maxAttempts > 0 ? appData.maxAttempts : 0;
 state.codeBlocks = appData.enhancedCodeBlocks === true;
 Object.assign(state.srsConfig, appData.srsConfig ?? {});
 if (appData.srsConfig === void 0) {

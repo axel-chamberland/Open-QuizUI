@@ -92,6 +92,7 @@ describe("saveEdit with the additional settings", () => {
 
     state.srs = true;
     state.srsQueueSize = 20;
+    state.maxAttempts = 0;
     state.questionSRSQueue = [];
 
     openEditor();
@@ -136,5 +137,28 @@ describe("saveEdit with the additional settings", () => {
 
     expect(initSRS).not.toHaveBeenCalled();
     expect(state.srsQueueSize).toBe(5);
+  });
+
+  it("saves the maximum attempts per quiz", async () => {
+    saveLocalEdit.mockReturnValue(false);
+
+    document.getElementById("editor-max-attempts").value = "1";
+
+    await saveEdit();
+
+    expect(state.maxAttempts).toBe(1);
+    expect(
+      JSON.parse(localStorage.getItem("appDataOverrides_test-quiz")),
+    ).toMatchObject({ maxAttempts: 1 });
+  });
+
+  it("rejects a non-positive maximum attempts value", async () => {
+    document.getElementById("editor-max-attempts").value = "0";
+
+    await saveEdit();
+
+    expect(promptMessage()).toContain("Invalid Additional Settings");
+    expect(state.maxAttempts).toBe(0);
+    expect(saveLocalEdit).not.toHaveBeenCalled();
   });
 });

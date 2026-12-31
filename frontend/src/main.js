@@ -47,6 +47,10 @@ try {
 initializeState(quiz);
 
 state.srsQueueSize = appData.srsQueueSize;
+state.maxAttempts =
+  Number.isInteger(appData.maxAttempts) && appData.maxAttempts > 0
+    ? appData.maxAttempts
+    : 0;
 state.codeBlocks = appData.enhancedCodeBlocks === true;
 
 /*

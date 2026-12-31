@@ -219,6 +219,7 @@ def build(python_file, output_file):
     spaced_repetition_queue_size=20,
     spaced_repetition: bool = False,
     enhanced_code_blocks: bool = False,
+    max_attempts: int = 0,
 ):
 
     import json
@@ -229,6 +230,7 @@ def build(python_file, output_file):
         "mode": default_mode,
         "srsQueueSize": spaced_repetition_queue_size,
         "requestRetention": request_retention,
+        "maxAttempts": int(max_attempts),
         "srsOnLoad": bool(spaced_repetition),
         "quiz": quiz,
     }}

@@ -103,8 +103,10 @@ let additionalSettingsSnapshot = null;
  */
 function getEditorSettingsValues() {
   const edit = (id) => document.getElementById(id);
+  const maxAttemptsValue = edit("editor-max-attempts").value.trim();
 
   return {
+    maxAttempts: maxAttemptsValue === "" ? 0 : parseInt(maxAttemptsValue, 10),
     srsQueueSize: parseInt(edit("editor-srs-queue-size").value, 10),
     srsConfig: {
       request_retention: parseFloat(
@@ -128,6 +130,8 @@ function getEditorSettingsValues() {
 function loadAdditionalSettings() {
   const config = state.srsConfig;
 
+  document.getElementById("editor-max-attempts").value =
+    state.maxAttempts > 0 ? state.maxAttempts : "";
   document.getElementById("editor-srs-queue-size").value = state.srsQueueSize;
   document.getElementById("editor-fsrs-request-retention").value =
     config.request_retention;
@@ -215,10 +219,13 @@ function validateAdditionalSettings() {
   );
   const intervalInput = document.getElementById("editor-fsrs-maximum-interval");
   const queueInput = document.getElementById("editor-srs-queue-size");
+  const maxAttemptsInput = document.getElementById("editor-max-attempts");
 
   const retention = parseFloat(retentionInput.value);
   const maximumInterval = parseInt(intervalInput.value, 10);
   const queueSize = parseInt(queueInput.value, 10);
+  const maxAttemptsRaw = maxAttemptsInput.value.trim();
+  const maxAttempts = maxAttemptsRaw === "" ? 0 : parseInt(maxAttemptsRaw, 10);
 
   let valid = true;
 
@@ -240,10 +247,15 @@ function validateAdditionalSettings() {
     Number.isInteger(maximumInterval) && maximumInterval >= 1,
   );
   check(queueInput, Number.isInteger(queueSize) && queueSize >= 1);
+  check(
+    maxAttemptsInput,
+    maxAttemptsRaw === "" ||
+      (Number.isInteger(maxAttempts) && maxAttempts >= 1),
+  );
 
   if (!valid) {
     showAlert(
-      "Invalid Additional Settings: request retention must be between 0 and 1, and the other values must be positive integers.",
+      "Invalid Additional Settings: request retention must be between 0 and 1, and the other values must be positive integers (Maximum attempts may be left empty).",
     );
   }
 
@@ -399,11 +411,13 @@ function applyAdditionalSettings() {
   setSRSConfig(values.srsConfig);
 
   state.srsQueueSize = values.srsQueueSize;
+  state.maxAttempts = values.maxAttempts;
 
   if (settingsChanged) {
     saveAppDataOverrides(state.quizStorageKey, {
       srsConfig: { ...state.srsConfig },
       srsQueueSize: state.srsQueueSize,
+      maxAttempts: state.maxAttempts,
     });
   }
 

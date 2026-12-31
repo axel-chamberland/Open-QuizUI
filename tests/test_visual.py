@@ -429,6 +429,19 @@ async def test_code_blocks_default_off(built_action):
 
 
 @pytest.mark.asyncio
+async def test_max_attempts_valve_reaches_the_page(built_action):
+    """The max-attempts setting is part of the page payload."""
+
+    payload = await run_action(
+        built_action,
+        max_attempts=0,
+        __user__={"valves": built_action.UserValves(max_attempts=1)},
+    )
+
+    assert payload["maxAttempts"] == 1
+
+
+@pytest.mark.asyncio
 async def test_user_valves_leave_the_rest_to_the_admin(built_action):
     """A field the user never set keeps following the admin's valve."""
 

@@ -53,6 +53,16 @@ class Tools:
             ),
         )
 
+        max_attempts: int = Field(
+            default=0,
+            ge=0,
+            title="Maximum Attempts",
+            description=(
+                "Maximum wrong choices allowed before revealing the answer. "
+                "0 uses all choices but one."
+            ),
+        )
+
         quiz_mode: Literal["multiple-choice questions", "flashcards"] = Field(
             default="multiple-choice questions",
             description=(
@@ -296,6 +306,7 @@ class Tools:
                 self.valves.spaced_repetition_queue_size,
                 self.valves.spaced_repetition,
                 self.valves.enhanced_code_blocks,
+                self.valves.max_attempts,
             )
             return HTMLResponse(
                 content=content,
@@ -653,5 +664,6 @@ def wrap_html(
     spaced_repetition_queue_size=20,
     spaced_repetition: bool = False,
     enhanced_code_blocks: bool = False,
+    max_attempts: int = 0,
 ):
     return "__HTML_PLACEHOLDER__"
