@@ -207,3 +207,51 @@ describe("inline SVG quiz export", () => {
     }
   });
 });
+
+describe("fenced code blocks", () => {
+  it("keeps a fence out of its paragraph and shows its HTML literally", () => {
+    const html = renderMarkdown("<p>Before\n```html\n<svg></svg>\n```\nAfter</p>", false);
+    const holder = document.createElement("div");
+    holder.innerHTML = html;
+
+    expect([...holder.children].map((node) => node.tagName)).toEqual([
+      "P",
+      "PRE",
+      "P",
+    ]);
+    expect(holder.querySelector("pre code").textContent).toBe("<svg></svg>\n");
+    expect(holder.querySelector("svg")).toBeNull();
+  });
+
+  it("keeps the language of a backend code block", () => {
+    const html = '<pre><code class="language-html">&lt;svg&gt;**text**&lt;/svg&gt;\n</code></pre>';
+    const holder = document.createElement("div");
+    holder.innerHTML = renderMarkdown(html, false);
+
+    expect(holder.querySelector("code").textContent).toBe("<svg>**text**</svg>\n");
+    expect(holder.querySelector("svg")).toBeNull();
+  });
+
+  it("round-trips the language when copying back to Markdown", () => {
+    const html = '<pre><code class="language-html">&lt;svg&gt;**text**&lt;/svg&gt;\n</code></pre>';
+    expect(toMarkdown(html)).toBe("```html\n<svg>**text**</svg>\n```");
+  });
+
+  it("shows raw and backend-escaped code identically", () => {
+    const source = '<svg><circle fill="#2563eb"/><text>A &amp; B</text></svg>\n';
+    const encoded = source
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+    const block = (body) => `<pre><code class="language-html">${body}</code></pre>`;
+
+    for (const body of [source, encoded]) {
+      const holder = document.createElement("div");
+      holder.innerHTML = renderMarkdown(block(body), false);
+
+      expect(holder.querySelector("svg")).toBeNull();
+      expect(holder.querySelector("code").textContent).toBe(source);
+    }
+  });
+});

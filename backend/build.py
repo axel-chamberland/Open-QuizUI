@@ -248,10 +248,15 @@ HTML_TEMPLATE = r"""{html}"""
 
     output_file.parent.mkdir(exist_ok=True)
     output_file.write_text(python)
-    subprocess.run(
+
+    # Formatting is cosmetic: skip it when ruff is not installed rather than
+    # failing the whole build.
+    format_run = subprocess.run(
         [sys.executable, "-m", "ruff", "format", "--quiet", str(output_file)],
-        check=True,
+        capture_output=True,
     )
+    if format_run.returncode != 0:
+        print("note: ruff unavailable, release written unformatted")
 
     print(f"Built: {output_file}")
 

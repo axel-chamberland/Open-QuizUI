@@ -408,11 +408,33 @@ def _first_present(d: dict, keys, expected_type=None):
 
 BACKSLASH_MATH = r"\\\([^\r\n]*?\\\)|\\\[[\s\S]*?\\\]"
 
+# A fenced code block, from the opening fence to its matching closing fence.
+FENCED_CODE = r"^[ \t]*`{3,}[^\n]*\n[\s\S]*?^[ \t]*`{3,}[ \t]*$"
+
+# Everything the Markdown conversion must leave untouched: fenced code,
+# inline code, math and escaped asterisks. The fence comes first so a
+# block holding backticks or dollars is not split by the inline patterns.
+PROTECTED_MARKDOWN = "|".join(
+    [
+        r"(?P<fence>" + FENCED_CODE + r")",  # ``` ... ```
+        r"`[^`]*`",  # inline code
+        r"\$\$[\s\S]*?\$\$",  # $$ display math $$
+        r"\$(?!\$)[^\r\n]*?\$(?!\$)",  # $ inline math $
+        BACKSLASH_MATH,  # \( ... \) and \[ ... \]
+        r"(?<!\\)(?:\\\\)*\\\*",  # escaped asterisk
+    ]
+)
+
 
 def _markdown_to_html(text):
     protected = []
 
     def protect(match):
+        if match.group("fence") is not None:
+            # Let Python-Markdown turn fences into code blocks itself, so the
+            # language and the escaping stay its job.
+            return match[0]
+
         value = match[0]
         if value.endswith(r"\*"):
             # Keep escaped asterisks literal in the frontend Markdown pass.
@@ -420,14 +442,8 @@ def _markdown_to_html(text):
         protected.append(value)
         return f"\x00CODE{len(protected) - 1}\x00"
 
-    text = re.sub(
-        r"`[^`]*`|\$\$[\s\S]*?\$\$|\$(?!\$)[^\r\n]*?\$(?!\$)|"
-        + BACKSLASH_MATH
-        + r"|(?<!\\)(?:\\\\)*\\\*",
-        protect,
-        text,
-    )
-    text = markdown.markdown(text, extensions=["tables"])
+    text = re.sub(PROTECTED_MARKDOWN, protect, text, flags=re.MULTILINE)
+    text = markdown.markdown(text, extensions=["tables", "fenced_code"])
 
     return re.sub(r"\x00CODE(\d+)\x00", lambda match: protected[int(match[1])], text)
 
@@ -757,6 +773,26 @@ HTML_TEMPLATE = r"""<!doctype html>
 * {
   box-sizing: border-box;
   font-family: inherit;
+}
+
+pre {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0.75em 0;
+  padding: 0.75em 1em;
+  overflow-x: auto;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  text-align: start;
+  color: var(--text, currentColor);
+  white-space: pre;
+}
+
+pre code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+  line-height: 1.5;
 }
 
 body {
@@ -2987,6 +3023,37 @@ function initializeState(quiz2) {
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;");
 }
+var CODE_BLOCK_HTML = /<pre\b[^>]*>\s*<code\b[^>]*>[\s\S]*?<\/code>\s*<\/pre>/g;
+var CODE_BLOCK_BODY = /(<code\b[^>]*>)([\s\S]*?)(<\/code>)/;
+var CODE_FENCE = /^```([\w+-]*)[^\S\n]*\n([\s\S]*?)^```/gm;
+var PARAGRAPH_WITH_CODE = /<p>([\s\S]*?)<\/p>/g;
+var CODE_BLOCK = /(<pre\b[^>]*>[\s\S]*?<\/pre>)/g;
+function needsEscaping(body) {
+  return body.includes("<");
+}
+function codeBlockHtml(block) {
+  return block.replace(
+    CODE_BLOCK_BODY,
+    (_, opening, body, closing) => opening + (needsEscaping(body) ? escapeHtml(body) : body) + closing
+  );
+}
+function fencedCodeHtml(language, content) {
+  const className = language ? ` class="language-${language}"` : "";
+  return `<pre><code${className}>${escapeHtml(content)}</code></pre>`;
+}
+function codeLanguage(code) {
+  return code?.className.match(/(?:^|\s)language-([\w+-]+)/)?.[1] || "";
+}
+function hoistCodeBlocks(html) {
+  return html.replace(PARAGRAPH_WITH_CODE, (paragraph, inner) => {
+    if (!inner.includes("<pre")) return paragraph;
+    return inner.split(CODE_BLOCK).map((part, index) => {
+      if (index % 2) return part;
+      const text = part.trim();
+      return text ? `<p>${text}</p>` : "";
+    }).join("");
+  });
+}
 function renderMarkdown(text, mathReady) {
   if (!text) return "";
   const protectedParts = [];
@@ -2996,8 +3063,12 @@ function renderMarkdown(text, mathReady) {
     return `\uE000${index}\uE001`;
   }
   text = text.replace(
-    /```(?:[^\n`]*)\n([\s\S]*?)```/g,
-    (_, content) => protect(`<pre><code>${escapeHtml(content)}</code></pre>`)
+    CODE_BLOCK_HTML,
+    (block) => protect(codeBlockHtml(block))
+  );
+  text = text.replace(
+    CODE_FENCE,
+    (_, language, content) => protect(fencedCodeHtml(language, content))
   );
   text = text.replace(
     /`([^`]*?)`/g,
@@ -3053,10 +3124,11 @@ function renderMarkdown(text, mathReady) {
     /(?<!\\)((?:\\\\)*)\\\*/g,
     (_, slashes) => protect("\\".repeat(slashes.length / 2) + "&#42;")
   ).replace(/\*\*(.*?)\*\*/g, "<b>$1</b>").replace(/\*(.*?)\*/g, "<i>$1</i>");
-  return text.replace(
+  const html = text.replace(
     /\uE000(\d+)\uE001/g,
     (_, index) => protectedParts[Number(index)]
   );
+  return hoistCodeBlocks(html);
 }
 function svgToMarkdown(svg) {
   const copy = svg.cloneNode(true);
@@ -3144,9 +3216,10 @@ function toMarkdown(text) {
       case "pre": {
         const code = node.querySelector(":scope > code");
         const value = code ? code.textContent : node.textContent;
+        const language = codeLanguage(code);
         return `
 
-\`\`\`
+\`\`\`${language}
 ${value.replace(/\n+$/, "")}
 \`\`\`
 

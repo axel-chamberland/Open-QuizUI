@@ -319,11 +319,33 @@ def _first_present(d: dict, keys, expected_type=None):
 
 BACKSLASH_MATH = r"\\\([^\r\n]*?\\\)|\\\[[\s\S]*?\\\]"
 
+# A fenced code block, from the opening fence to its matching closing fence.
+FENCED_CODE = r"^[ \t]*`{3,}[^\n]*\n[\s\S]*?^[ \t]*`{3,}[ \t]*$"
+
+# Everything the Markdown conversion must leave untouched: fenced code,
+# inline code, math and escaped asterisks. The fence comes first so a
+# block holding backticks or dollars is not split by the inline patterns.
+PROTECTED_MARKDOWN = "|".join(
+    [
+        r"(?P<fence>" + FENCED_CODE + r")",  # ``` ... ```
+        r"`[^`]*`",  # inline code
+        r"\$\$[\s\S]*?\$\$",  # $$ display math $$
+        r"\$(?!\$)[^\r\n]*?\$(?!\$)",  # $ inline math $
+        BACKSLASH_MATH,  # \( ... \) and \[ ... \]
+        r"(?<!\\)(?:\\\\)*\\\*",  # escaped asterisk
+    ]
+)
+
 
 def _markdown_to_html(text):
     protected = []
 
     def protect(match):
+        if match.group("fence") is not None:
+            # Let Python-Markdown turn fences into code blocks itself, so the
+            # language and the escaping stay its job.
+            return match[0]
+
         value = match[0]
         if value.endswith(r"\*"):
             # Keep escaped asterisks literal in the frontend Markdown pass.
@@ -331,14 +353,8 @@ def _markdown_to_html(text):
         protected.append(value)
         return f"\x00CODE{len(protected) - 1}\x00"
 
-    text = re.sub(
-        r"`[^`]*`|\$\$[\s\S]*?\$\$|\$(?!\$)[^\r\n]*?\$(?!\$)|"
-        + BACKSLASH_MATH
-        + r"|(?<!\\)(?:\\\\)*\\\*",
-        protect,
-        text,
-    )
-    text = markdown.markdown(text, extensions=["tables"])
+    text = re.sub(PROTECTED_MARKDOWN, protect, text, flags=re.MULTILINE)
+    text = markdown.markdown(text, extensions=["tables", "fenced_code"])
 
     return re.sub(r"\x00CODE(\d+)\x00", lambda match: protected[int(match[1])], text)
 

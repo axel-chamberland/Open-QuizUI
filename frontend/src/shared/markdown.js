@@ -6,6 +6,70 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+// A code block the backend already turned into HTML: <pre><code>…</code></pre>.
+const CODE_BLOCK_HTML = /<pre\b[^>]*>\s*<code\b[^>]*>[\s\S]*?<\/code>\s*<\/pre>/g;
+const CODE_BLOCK_BODY = /(<code\b[^>]*>)([\s\S]*?)(<\/code>)/;
+
+// A Markdown fence still present in frontend-only text: ```lang\n…\n```.
+const CODE_FENCE = /^```([\w+-]*)[^\S\n]*\n([\s\S]*?)^```/gm;
+
+// A paragraph holding one or more preformatted blocks, either kept whole by
+// the backend or protected while the surrounding Markdown was rendered.
+const PARAGRAPH_WITH_CODE = /<p>([\s\S]*?)<\/p>/g;
+const CODE_BLOCK = /(<pre\b[^>]*>[\s\S]*?<\/pre>)/g;
+
+/**
+ * Whether the inside of a <code> element is still raw source. The backend
+ * escapes what it produces, so an unescaped `<` means the code came from the
+ * frontend (an editor, a copy) and must not become live markup.
+ */
+function needsEscaping(body) {
+  return body.includes("<");
+}
+
+/**
+ * Bake a code block into the HTML it should display as. A block coming from
+ * the backend, or from the editor, may hold unescaped source; escaping only
+ * the body keeps the <code> tag and its language class intact.
+ */
+function codeBlockHtml(block) {
+  return block.replace(CODE_BLOCK_BODY, (_, opening, body, closing) =>
+    opening + (needsEscaping(body) ? escapeHtml(body) : body) + closing,
+  );
+}
+
+/** Turn a ``` fence into the same <pre><code> the backend emits. */
+function fencedCodeHtml(language, content) {
+  const className = language ? ` class="language-${language}"` : "";
+  return `<pre><code${className}>${escapeHtml(content)}</code></pre>`;
+}
+
+/** The language a <code> element was tagged with, if any. */
+function codeLanguage(code) {
+  return code?.className.match(/(?:^|\s)language-([\w+-]+)/)?.[1] || "";
+}
+
+/**
+ * Move <pre> blocks out of the paragraph that wraps them, keeping any text
+ * around them in its own paragraph. Markdown puts a fence inside <p> when the
+ * backend emitted it before the block/no-block boundary was handled.
+ */
+function hoistCodeBlocks(html) {
+  return html.replace(PARAGRAPH_WITH_CODE, (paragraph, inner) => {
+    if (!inner.includes("<pre")) return paragraph;
+
+    return inner
+      .split(CODE_BLOCK)
+      .map((part, index) => {
+        // Even indexes are paragraphs, odd ones are the code blocks.
+        if (index % 2) return part;
+        const text = part.trim();
+        return text ? `<p>${text}</p>` : "";
+      })
+      .join("");
+  });
+}
+
 export function renderMarkdown(text, mathReady) {
   if (!text) return "";
 
@@ -19,8 +83,12 @@ export function renderMarkdown(text, mathReady) {
 
   // Protect fenced code blocks first.
   // Everything inside a fenced block is treated literally.
-  text = text.replace(/```(?:[^\n`]*)\n([\s\S]*?)```/g, (_, content) =>
-    protect(`<pre><code>${escapeHtml(content)}</code></pre>`),
+  // The backend already emits <pre><code>, so accept both forms.
+  text = text.replace(CODE_BLOCK_HTML, (block) =>
+    protect(codeBlockHtml(block)),
+  );
+  text = text.replace(CODE_FENCE, (_, language, content) =>
+    protect(fencedCodeHtml(language, content)),
   );
 
   // Protect inline code.
@@ -103,11 +171,13 @@ export function renderMarkdown(text, mathReady) {
     .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
     .replace(/\*(.*?)\*/g, "<i>$1</i>");
 
-  // Restore protected content.
-  return text.replace(
+  // Restore protected content, then unwrap paragraphs around code blocks.
+  const html = text.replace(
     /\uE000(\d+)\uE001/g,
     (_, index) => protectedParts[Number(index)],
   );
+
+  return hoistCodeBlocks(html);
 }
 
 function svgToMarkdown(svg) {
@@ -231,8 +301,9 @@ export function toMarkdown(text) {
       case "pre": {
         const code = node.querySelector(":scope > code");
         const value = code ? code.textContent : node.textContent;
+        const language = codeLanguage(code);
 
-        return `\n\n\`\`\`\n${value.replace(/\n+$/, "")}\n\`\`\`\n\n`;
+        return `\n\n\`\`\`${language}\n${value.replace(/\n+$/, "")}\n\`\`\`\n\n`;
       }
 
       // Lists
