@@ -1370,10 +1370,13 @@ def answer_parser(
             is_last_answer = i == len(answer_matches) - 1
 
             if is_last_answer:
+                separator = r"\n[ \t]*(?:---[ \t]*(?=\n|$)|#{1,6}[ \t]+)"
+                if pattern != ANSWER_HEADING:
+                    # Keep multi-paragraph explanations; only stop at a
+                    # larger blank gap that separates trailing chatter.
+                    separator += r"|\n(?:[ \t]*\n){2,}"
                 explanation = re.split(
-                    r"\n[ \t]*(?:---[ \t]*(?=\n|$)|#{1,6}[ \t]+)"
-                    if pattern == ANSWER_HEADING
-                    else r"\n\s*\n",
+                    separator,
                     explanation,
                     maxsplit=1,
                 )[0].strip()

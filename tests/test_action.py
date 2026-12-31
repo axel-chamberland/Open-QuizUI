@@ -68,6 +68,31 @@ def test_answer_key_em_dash_separator(answer, expected):
     assert questions[0]["explanation"] == expected
 
 
+def test_last_answer_keeps_multiple_paragraphs():
+    message = """1. First?
+A) One
+B) Two
+Answer: A
+
+First explanation paragraph.
+
+Second explanation paragraph.
+
+2. Second?
+A) Three
+B) Four
+Answer: A
+
+Third explanation paragraph.
+
+Fourth explanation paragraph.
+"""
+    _, questions = parse_quiz(message, True)
+    assert questions[1]["explanation"] == (
+        "<p>Third explanation paragraph.</p>\n<p>Fourth explanation paragraph.</p>"
+    )
+
+
 def test_answer_key_headings_with_lettered_explanation_lists():
     message = """### Question 1: Which choice?
 A. First
