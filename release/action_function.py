@@ -115,25 +115,26 @@ class Action:
             default=True,
             description="Shuffle the order of choices",
         )
-        enable_mathjax: bool = Field(
+        render_latex: bool = Field(
             default=False,
+            title="Render LaTeX",
             description=(
-                "Disabled by default for privacy. Enable LaTeX/math rendering with "
-                "MathJax (mathjax@3) via the jsDelivr CDN. Requires Internet access to load "
-                "it. When disabled or offline, LaTeX expressions are displayed as plain text."
+                "Disabled by default for privacy. Render LaTeX math with MathJax "
+                "(mathjax@3) via the jsDelivr CDN. Requires Internet access to load it. "
+                "When disabled or offline, TeX expressions are displayed as plain text."
             ),
         )
-        enable_code_blocks: bool = Field(
+        enhanced_code_blocks: bool = Field(
             default=False,
             description=(
-                "Disabled by default. Load enhanced code blocks from @profpowell/code-block "
-                "via the jsDelivr CDN (syntax highlighting, copy button, line numbers, "
-                "collapse and HTML/SVG preview). When disabled or offline, code blocks "
-                "remain plain text without syntax highlighting or controls."
+                "Disabled by default. Enhance code blocks with @profpowell/code-block from "
+                "the jsDelivr CDN (syntax highlighting, Copy button, line numbers, collapse "
+                "and HTML/SVG preview). When disabled or offline, code blocks remain plain "
+                "text without syntax highlighting or controls."
             ),
         )
 
-        enable_explanations: bool = Field(
+        include_explanations: bool = Field(
             default=True,
             description="Attempt to include an explanation for each question if one exists",
         )
@@ -245,10 +246,10 @@ class Action:
                 "the queue needs to be replenished."
             ),
         )
-        enable_spaced_repetition: bool = Field(
+        spaced_repetition: bool = Field(
             default=False,
             description=(
-                "Enable spaced repetition mode when the quiz loads. Loads the FSRS "
+                "Start the quiz in spaced repetition mode when it loads. Loads the FSRS "
                 "scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; requires Internet access."
             ),
         )
@@ -263,25 +264,26 @@ class Action:
             default=True,
             description="Shuffle the order of choices",
         )
-        enable_mathjax: bool = Field(
+        render_latex: bool = Field(
             default=False,
+            title="Render LaTeX",
             description=(
-                "Disabled by default for privacy. Enable LaTeX/math rendering with "
-                "MathJax (mathjax@3) via the jsDelivr CDN. Requires Internet access to load "
-                "it. When disabled or offline, LaTeX expressions are displayed as plain text."
+                "Disabled by default for privacy. Render LaTeX math with MathJax "
+                "(mathjax@3) via the jsDelivr CDN. Requires Internet access to load it. "
+                "When disabled or offline, TeX expressions are displayed as plain text."
             ),
         )
-        enable_code_blocks: bool = Field(
+        enhanced_code_blocks: bool = Field(
             default=False,
             description=(
-                "Disabled by default. Load enhanced code blocks from @profpowell/code-block "
-                "via the jsDelivr CDN (syntax highlighting, copy button, line numbers, "
-                "collapse and HTML/SVG preview). When disabled or offline, code blocks "
-                "remain plain text without syntax highlighting or controls."
+                "Disabled by default. Enhance code blocks with @profpowell/code-block from "
+                "the jsDelivr CDN (syntax highlighting, Copy button, line numbers, collapse "
+                "and HTML/SVG preview). When disabled or offline, code blocks remain plain "
+                "text without syntax highlighting or controls."
             ),
         )
 
-        enable_explanations: bool = Field(
+        include_explanations: bool = Field(
             default=True,
             description="Attempt to include an explanation for each question if one exists",
         )
@@ -393,10 +395,10 @@ class Action:
                 "the queue needs to be replenished."
             ),
         )
-        enable_spaced_repetition: bool = Field(
+        spaced_repetition: bool = Field(
             default=False,
             description=(
-                "Enable spaced repetition mode when the quiz loads. Loads the FSRS "
+                "Start the quiz in spaced repetition mode when it loads. Loads the FSRS "
                 "scheduler (ts-fsrs@5.4.2) via the jsDelivr CDN; requires Internet access."
             ),
         )
@@ -472,7 +474,7 @@ class Action:
             try:
                 title, questions = parse_quiz(
                     text,
-                    valves.enable_explanations,
+                    valves.include_explanations,
                     valves.question_pattern,
                     valves.answer_pattern,
                     valves.choice_pattern,
@@ -488,7 +490,7 @@ class Action:
                 try:
                     title, questions = parse_flashcards(
                         text,
-                        valves.enable_explanations,
+                        valves.include_explanations,
                         valves.question_pattern,
                         valves.answer_pattern,
                         valves.flashcard_format,
@@ -537,7 +539,7 @@ class Action:
             # Generate quiz
             content = wrap_html(
                 quiz,
-                valves.enable_mathjax,
+                valves.render_latex,
                 light_theme,
                 dark_theme,
                 "mcq"
@@ -545,8 +547,8 @@ class Action:
                 else "flashcard",
                 valves.request_retention,
                 valves.spaced_repetition_queue_size,
-                valves.enable_spaced_repetition,
-                valves.enable_code_blocks,
+                valves.spaced_repetition,
+                valves.enhanced_code_blocks,
             )
 
             return HTMLResponse(
@@ -1817,25 +1819,25 @@ def refers_to_other_options(
 
 def wrap_html(
     quiz,
-    enable_mathjax: bool,
+    render_latex: bool,
     light_theme="default_light",
     dark_theme="default_dark",
     default_mode="mcq",
     request_retention=0.9,
     spaced_repetition_queue_size=20,
-    enable_spaced_repetition: bool = False,
-    enable_code_blocks: bool = False,
+    spaced_repetition: bool = False,
+    enhanced_code_blocks: bool = False,
 ):
 
     import json
 
     payload = {
-        "enableMathJax": bool(enable_mathjax),
-        "enableCodeBlocks": bool(enable_code_blocks),
+        "renderLatex": bool(render_latex),
+        "enhancedCodeBlocks": bool(enhanced_code_blocks),
         "mode": default_mode,
         "srsQueueSize": spaced_repetition_queue_size,
         "requestRetention": request_retention,
-        "srsOnLoad": bool(enable_spaced_repetition),
+        "srsOnLoad": bool(spaced_repetition),
         "quiz": quiz,
     }
 
@@ -5743,8 +5745,8 @@ function downloadQuizHTML() {
   );
   const appData2 = {
     mode: state.mode,
-    enableMathJax: state.mathReady,
-    enableCodeBlocks: state.codeBlocks,
+    renderLatex: state.mathReady,
+    enhancedCodeBlocks: state.codeBlocks,
     quiz: { ...state.quiz, questions },
     // srs appdata
     srsOnLoad: state.srs,
@@ -7299,7 +7301,7 @@ function initHeightReporting() {
 
 // frontend/src/main.js
 var appData = loadAppData();
-var ENABLE_MATHJAX = appData.enableMathJax;
+var RENDER_LATEX = appData.renderLatex;
 var quiz = appData.quiz;
 var mode = appData.mode;
 if (window.self !== window.top) {
@@ -7313,14 +7315,14 @@ try {
 }
 initializeState(quiz);
 state.srsQueueSize = appData.srsQueueSize;
-state.codeBlocks = appData.enableCodeBlocks === true;
+state.codeBlocks = appData.enhancedCodeBlocks === true;
 Object.assign(state.srsConfig, appData.srsConfig ?? {});
 if (appData.srsConfig === void 0) {
   state.srsConfig.request_retention = appData.requestRetention;
 }
 loadStats();
 async function initializeApp() {
-  await loadMathJax(ENABLE_MATHJAX);
+  await loadMathJax(RENDER_LATEX);
   if (state.mathReady && window.MathJax?.startup?.promise) {
     await window.MathJax.startup.promise;
   }
@@ -7343,7 +7345,7 @@ if (document.readyState === "loading") {
   document.body.classList.remove("app-loading");
 }
 export {
-  ENABLE_MATHJAX,
+  RENDER_LATEX,
   mode,
   quiz
 };

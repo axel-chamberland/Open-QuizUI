@@ -17,7 +17,7 @@ import {
 
 const appData = loadAppData();
 
-export const ENABLE_MATHJAX = appData.enableMathJax;
+export const RENDER_LATEX = appData.renderLatex;
 export const quiz = appData.quiz;
 export const mode = appData.mode;
 
@@ -47,7 +47,7 @@ try {
 initializeState(quiz);
 
 state.srsQueueSize = appData.srsQueueSize;
-state.codeBlocks = appData.enableCodeBlocks === true;
+state.codeBlocks = appData.enhancedCodeBlocks === true;
 
 /*
  * FSRS scheduler parameters.
@@ -64,7 +64,7 @@ if (appData.srsConfig === undefined) {
 loadStats();
 
 async function initializeApp() {
-  await loadMathJax(ENABLE_MATHJAX);
+  await loadMathJax(RENDER_LATEX);
 
   if (state.mathReady && window.MathJax?.startup?.promise) {
     await window.MathJax.startup.promise;

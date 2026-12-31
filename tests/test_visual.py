@@ -63,7 +63,8 @@ async def test_each_case(file, built_action):
         **{
             **action.valves.model_dump(),
             "shuffle_choices": False,
-            "enable_mathjax": True,
+            "render_latex": True,
+            "enhanced_code_blocks": True,
         }
     )
 
@@ -116,7 +117,8 @@ def flashcards_valves(built_action, **overrides):
         **{
             **action.valves.model_dump(),
             "shuffle_choices": False,
-            "enable_mathjax": True,
+            "render_latex": True,
+            "enhanced_code_blocks": True,
             **overrides,
         }
     )
@@ -143,7 +145,7 @@ def test_theme_placeholders_in_quiz_text_are_preserved(built_action):
     }
     output = wrap_html(
         quiz,
-        enable_mathjax=False,
+        render_latex=False,
         light_theme=THEMES["default_light"],
         dark_theme=THEMES["default_dark"],
     )
@@ -362,6 +364,18 @@ def test_user_valves_are_all_admin_valves(built_action):
     )
 
 
+def test_valve_labels_describe_the_setting(built_action):
+    """Toggle labels name the feature, with no Enable prefix."""
+
+    properties = built_action.Valves.model_json_schema()["properties"]
+
+    assert properties["render_latex"]["title"] == "Render LaTeX"
+    assert properties["enhanced_code_blocks"]["title"] == "Enhanced Code Blocks"
+    assert properties["include_explanations"]["title"] == "Include Explanations"
+    assert properties["spaced_repetition"]["title"] == "Spaced Repetition"
+    assert not any(name.startswith("enable_") for name in properties)
+
+
 @pytest.mark.asyncio
 async def test_user_valves_override_the_admin_ones(built_action):
     """The settings a user saved are the ones their page runs with."""
@@ -369,16 +383,16 @@ async def test_user_valves_override_the_admin_ones(built_action):
     payload = await run_action(
         built_action,
         quiz_mode="multiple-choice questions",
-        enable_mathjax=True,
-        enable_code_blocks=True,
+        render_latex=True,
+        enhanced_code_blocks=True,
         request_retention=0.9,
         spaced_repetition_queue_size=20,
         __user__={
             "valves": built_action.UserValves(
                 quiz_mode="flashcards",
-                enable_mathjax=False,
-                enable_code_blocks=False,
-                enable_spaced_repetition=True,
+                render_latex=False,
+                enhanced_code_blocks=False,
+                spaced_repetition=True,
                 request_retention=0.75,
                 spaced_repetition_queue_size=5,
             )
@@ -386,8 +400,8 @@ async def test_user_valves_override_the_admin_ones(built_action):
     )
 
     assert payload["mode"] == "flashcard"
-    assert payload["enableMathJax"] is False
-    assert payload["enableCodeBlocks"] is False
+    assert payload["renderLatex"] is False
+    assert payload["enhancedCodeBlocks"] is False
     assert payload["srsOnLoad"] is True
     assert payload["requestRetention"] == 0.75
     assert payload["srsQueueSize"] == 5
@@ -399,19 +413,19 @@ async def test_code_blocks_valve_reaches_the_page(built_action):
 
     payload = await run_action(
         built_action,
-        enable_mathjax=True,
-        enable_code_blocks=False,
+        render_latex=True,
+        enhanced_code_blocks=False,
         __user__=None,
     )
 
-    assert payload["enableCodeBlocks"] is False
+    assert payload["enhancedCodeBlocks"] is False
 
 
 @pytest.mark.asyncio
 async def test_code_blocks_default_off(built_action):
     payload = await run_action(built_action, __user__=None)
 
-    assert payload["enableCodeBlocks"] is False
+    assert payload["enhancedCodeBlocks"] is False
 
 
 @pytest.mark.asyncio
@@ -421,8 +435,8 @@ async def test_user_valves_leave_the_rest_to_the_admin(built_action):
     payload = await run_action(
         built_action,
         quiz_mode="flashcards",
-        enable_mathjax=True,
-        enable_code_blocks=True,
+        render_latex=True,
+        enhanced_code_blocks=True,
         request_retention=0.8,
         spaced_repetition_queue_size=7,
         # This user only ever changed the theme.
@@ -430,8 +444,8 @@ async def test_user_valves_leave_the_rest_to_the_admin(built_action):
     )
 
     assert payload["mode"] == "flashcard"
-    assert payload["enableMathJax"] is True
-    assert payload["enableCodeBlocks"] is True
+    assert payload["renderLatex"] is True
+    assert payload["enhancedCodeBlocks"] is True
     assert payload["requestRetention"] == 0.8
     assert payload["srsQueueSize"] == 7
 
@@ -443,12 +457,12 @@ async def test_user_without_saved_valves_gets_the_admin_ones(built_action):
     payload = await run_action(
         built_action,
         quiz_mode="flashcards",
-        enable_mathjax=True,
+        render_latex=True,
         __user__={"id": "a-user-id"},
     )
 
     assert payload["mode"] == "flashcard"
-    assert payload["enableMathJax"] is True
+    assert payload["renderLatex"] is True
 
 
 @pytest.mark.asyncio

@@ -211,25 +211,25 @@ def build(python_file, output_file):
 
     python += f'''def wrap_html(
     quiz,
-    enable_mathjax: bool,
+    render_latex: bool,
     light_theme="default_light",
     dark_theme="default_dark",
     default_mode="mcq",
     request_retention=0.9,
     spaced_repetition_queue_size=20,
-    enable_spaced_repetition: bool = False,
-    enable_code_blocks: bool = False,
+    spaced_repetition: bool = False,
+    enhanced_code_blocks: bool = False,
 ):
 
     import json
 
     payload = {{
-        "enableMathJax": bool(enable_mathjax),
-        "enableCodeBlocks": bool(enable_code_blocks),
+        "renderLatex": bool(render_latex),
+        "enhancedCodeBlocks": bool(enhanced_code_blocks),
         "mode": default_mode,
         "srsQueueSize": spaced_repetition_queue_size,
         "requestRetention": request_retention,
-        "srsOnLoad": bool(enable_spaced_repetition),
+        "srsOnLoad": bool(spaced_repetition),
         "quiz": quiz,
     }}
 

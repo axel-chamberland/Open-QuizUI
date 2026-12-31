@@ -34,13 +34,13 @@ payload = json.load(sys.stdin)
 sys.stdout.write(
     module.wrap_html(
         payload["quiz"],
-        payload["enableMathJax"],
+        payload["renderLatex"],
         light_theme=THEMES["default_light"],
         dark_theme=THEMES["default_dark"],
         default_mode=payload["mode"],
         request_retention=payload["requestRetention"],
         spaced_repetition_queue_size=payload["srsQueueSize"],
-        enable_spaced_repetition=payload["srsOnLoad"],
-        enable_code_blocks=payload.get("enableCodeBlocks", False),
+        spaced_repetition=payload["srsOnLoad"],
+        enhanced_code_blocks=payload.get("enhancedCodeBlocks", False),
     )
 )

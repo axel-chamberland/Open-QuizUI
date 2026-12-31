@@ -86,7 +86,7 @@ async def test_generate_quiz_flashcard(quiz_tool):
     app_data = json.loads(match.group(1))
 
     assert app_data["mode"] == "flashcard"
-    assert app_data["enableCodeBlocks"] is False
+    assert app_data["enhancedCodeBlocks"] is False
     assert app_data["quiz"]["questions"][0]["options"] == ["<p>4</p>"]
     assert app_data["quiz"]["questions"][0]["question"] == "<p>What is 2+2?</p>"
     assert app_data["quiz"]["questions"][0]["correct_index"] == 0
@@ -161,7 +161,7 @@ async def test_generate_mathjax(quiz_tool):
         {"question": "What is $x$?", "answer": "Variable", "distractors": ["Number"]}
     ]
     quiz_tool.valves.quiz_mode = "multiple-choice questions"
-    quiz_tool.valves.enable_mathjax = True
+    quiz_tool.valves.render_latex = True
 
     response = await quiz_tool.generate_quiz(title, questions)
 
@@ -177,7 +177,7 @@ async def test_generate_code_blocks_valve(quiz_tool):
     title = "Code Blocks Quiz"
     questions = [{"question": "What is 2+2?", "answer": "4", "distractors": ["3"]}]
     quiz_tool.valves.quiz_mode = "multiple-choice questions"
-    quiz_tool.valves.enable_code_blocks = False
+    quiz_tool.valves.enhanced_code_blocks = False
 
     response = await quiz_tool.generate_quiz(title, questions)
 
@@ -191,4 +191,4 @@ async def test_generate_code_blocks_valve(quiz_tool):
     )
 
     assert match is not None
-    assert json.loads(match.group(1))["enableCodeBlocks"] is False
+    assert json.loads(match.group(1))["enhancedCodeBlocks"] is False

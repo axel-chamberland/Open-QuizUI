@@ -79,7 +79,7 @@ const generateHTML = (payload) => {
 };
 
 const appData = {
-  enableMathJax: false,
+  renderLatex: false,
   mode: "mcq",
   srsQueueSize: 20,
   requestRetention: 0.9,
@@ -110,7 +110,7 @@ const html = generateHTML(appData);
  * is what the action function produces for a flashcard message.
  */
 const flashcardData = {
-  enableMathJax: false,
+  renderLatex: false,
   mode: "flashcard",
   srsQueueSize: 20,
   requestRetention: 0.9,
@@ -140,7 +140,7 @@ const flashcardHtml = generateHTML(flashcardData);
  * at, so the auto-scroll checks below need a quiz longer than the list.
  */
 const longQuizData = {
-  enableMathJax: false,
+  renderLatex: false,
   mode: "mcq",
   srsQueueSize: 20,
   requestRetention: 0.9,
@@ -164,7 +164,7 @@ const longHtml = generateHTML(longQuizData);
  * whole height to the hosting page. These corrections overflow that cap.
  */
 const correctionsData = {
-  enableMathJax: false,
+  renderLatex: false,
   mode: "mcq",
   srsQueueSize: 20,
   requestRetention: 0.9,
@@ -186,8 +186,8 @@ const correctionsData = {
 const correctionsHtml = generateHTML(correctionsData);
 
 const codeBlockData = {
-  enableMathJax: false,
-  enableCodeBlocks: true,
+  renderLatex: false,
+  enhancedCodeBlocks: true,
   mode: "mcq",
   srsQueueSize: 20,
   requestRetention: 0.9,
