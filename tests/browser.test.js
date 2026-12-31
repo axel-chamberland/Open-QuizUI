@@ -411,6 +411,26 @@ describe("browser smoke", () => {
       "First card?",
     );
 
+    /* Fullscreen keeps a top margin above the card, like MCQ mode. */
+    await page.evaluate(() =>
+      document.documentElement.classList.add("pseudo-fullscreen-active"),
+    );
+    const fullscreenTopGap = await page.evaluate(() => {
+      const card = document
+        .querySelector(".flashcard-question")
+        .getBoundingClientRect();
+      const scroll = document
+        .querySelector("#flashcard-scroll")
+        .getBoundingClientRect();
+
+      return card.top - scroll.top;
+    });
+    await page.evaluate(() =>
+      document.documentElement.classList.remove("pseudo-fullscreen-active"),
+    );
+
+    expect(fullscreenTopGap).toBeGreaterThan(0);
+
     /* The answer stays hidden until the card is revealed. */
     expect(await page.locator(".flashcard-answer").isVisible()).toBe(false);
 

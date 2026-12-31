@@ -2153,6 +2153,10 @@ button:disabled {
   font-size: 1.1rem;
 }
 
+:is(:fullscreen, .pseudo-fullscreen-active) .flashcard-question {
+  margin-top: 1em;
+}
+
 .flashcard-explanation {
   visibility: hidden;
   display: block;
