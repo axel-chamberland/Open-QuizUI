@@ -124,12 +124,12 @@ class Action:
             ),
         )
         enable_code_blocks: bool = Field(
-            default=True,
+            default=False,
             description=(
-                "Load enhanced code blocks from @profpowell/code-block via the jsDelivr "
-                "CDN (syntax highlighting, copy button, line numbers, collapse and "
-                "HTML/SVG preview). When disabled or offline, code blocks remain plain "
-                "text without syntax highlighting or controls."
+                "Disabled by default. Load enhanced code blocks from @profpowell/code-block "
+                "via the jsDelivr CDN (syntax highlighting, copy button, line numbers, "
+                "collapse and HTML/SVG preview). When disabled or offline, code blocks "
+                "remain plain text without syntax highlighting or controls."
             ),
         )
 
@@ -272,12 +272,12 @@ class Action:
             ),
         )
         enable_code_blocks: bool = Field(
-            default=True,
+            default=False,
             description=(
-                "Load enhanced code blocks from @profpowell/code-block via the jsDelivr "
-                "CDN (syntax highlighting, copy button, line numbers, collapse and "
-                "HTML/SVG preview). When disabled or offline, code blocks remain plain "
-                "text without syntax highlighting or controls."
+                "Disabled by default. Load enhanced code blocks from @profpowell/code-block "
+                "via the jsDelivr CDN (syntax highlighting, copy button, line numbers, "
+                "collapse and HTML/SVG preview). When disabled or offline, code blocks "
+                "remain plain text without syntax highlighting or controls."
             ),
         )
 
@@ -1821,7 +1821,7 @@ def wrap_html(
     request_retention=0.9,
     spaced_repetition_queue_size=20,
     enable_spaced_repetition: bool = False,
-    enable_code_blocks: bool = True,
+    enable_code_blocks: bool = False,
 ):
 
     import json
@@ -4086,7 +4086,7 @@ var WRONG = 2;
 var SKIPPED = 3;
 var state = {
   mathReady: false,
-  codeBlocks: true,
+  codeBlocks: false,
   quiz: null,
   mode: null,
   wrongAnswerCount: 0,
@@ -7181,7 +7181,7 @@ try {
 }
 initializeState(quiz);
 state.srsQueueSize = appData.srsQueueSize;
-state.codeBlocks = appData.enableCodeBlocks !== false;
+state.codeBlocks = appData.enableCodeBlocks === true;
 Object.assign(state.srsConfig, appData.srsConfig ?? {});
 if (appData.srsConfig === void 0) {
   state.srsConfig.request_retention = appData.requestRetention;

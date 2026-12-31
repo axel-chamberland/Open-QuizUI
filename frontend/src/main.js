@@ -47,7 +47,7 @@ try {
 initializeState(quiz);
 
 state.srsQueueSize = appData.srsQueueSize;
-state.codeBlocks = appData.enableCodeBlocks !== false;
+state.codeBlocks = appData.enableCodeBlocks === true;
 
 /*
  * FSRS scheduler parameters.

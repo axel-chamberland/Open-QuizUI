@@ -187,6 +187,7 @@ const correctionsHtml = generateHTML(correctionsData);
 
 const codeBlockData = {
   enableMathJax: false,
+  enableCodeBlocks: true,
   mode: "mcq",
   srsQueueSize: 20,
   requestRetention: 0.9,

@@ -41,6 +41,6 @@ sys.stdout.write(
         request_retention=payload["requestRetention"],
         spaced_repetition_queue_size=payload["srsQueueSize"],
         enable_spaced_repetition=payload["srsOnLoad"],
-        enable_code_blocks=payload.get("enableCodeBlocks", True),
+        enable_code_blocks=payload.get("enableCodeBlocks", False),
     )
 )

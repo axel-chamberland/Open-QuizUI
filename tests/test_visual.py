@@ -408,10 +408,10 @@ async def test_code_blocks_valve_reaches_the_page(built_action):
 
 
 @pytest.mark.asyncio
-async def test_code_blocks_default_on(built_action):
+async def test_code_blocks_default_off(built_action):
     payload = await run_action(built_action, __user__=None)
 
-    assert payload["enableCodeBlocks"] is True
+    assert payload["enableCodeBlocks"] is False
 
 
 @pytest.mark.asyncio
@@ -422,6 +422,7 @@ async def test_user_valves_leave_the_rest_to_the_admin(built_action):
         built_action,
         quiz_mode="flashcards",
         enable_mathjax=True,
+        enable_code_blocks=True,
         request_retention=0.8,
         spaced_repetition_queue_size=7,
         # This user only ever changed the theme.
@@ -430,6 +431,7 @@ async def test_user_valves_leave_the_rest_to_the_admin(built_action):
 
     assert payload["mode"] == "flashcard"
     assert payload["enableMathJax"] is True
+    assert payload["enableCodeBlocks"] is True
     assert payload["requestRetention"] == 0.8
     assert payload["srsQueueSize"] == 7
 

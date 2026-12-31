@@ -86,6 +86,7 @@ async def test_generate_quiz_flashcard(quiz_tool):
     app_data = json.loads(match.group(1))
 
     assert app_data["mode"] == "flashcard"
+    assert app_data["enableCodeBlocks"] is False
     assert app_data["quiz"]["questions"][0]["options"] == ["<p>4</p>"]
     assert app_data["quiz"]["questions"][0]["question"] == "<p>What is 2+2?</p>"
     assert app_data["quiz"]["questions"][0]["correct_index"] == 0
