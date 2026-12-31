@@ -2002,8 +2002,20 @@ th {
   <body class="app-loading">
     <svg style="display: none">
       <symbol id="icon-reveal" viewBox="0 0 24 24">
-        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" />
-        <circle cx="12" cy="12" r="2.5" />
+        <path
+          d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+        />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="icon-hide" viewBox="0 0 24 24">
+        <path
+          d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"
+        />
+        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+        <path
+          d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"
+        />
+        <path d="m2 2 20 20" />
       </symbol>
       <symbol id="icon-fullscreen" viewBox="0 0 24 24">
         <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
@@ -4422,6 +4434,16 @@ async function handleAnswer(index, button) {
     }
   }
 }
+function updateRevealButtons() {
+  const revealed = state.answerRevealed;
+  const label = revealed ? "Hide answer" : "Reveal answer";
+  const icon2 = revealed ? "#icon-hide" : "#icon-reveal";
+  document.querySelectorAll(".reveal-button").forEach((button) => {
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.querySelector("use")?.setAttribute("href", icon2);
+  });
+}
 function revealAnswer() {
   state.answerRevealed = true;
   const questionArrayIndex = getCurrentQuestionArrayIndex();
@@ -4431,12 +4453,41 @@ function revealAnswer() {
     saveStats();
   }
   document.body.classList.add("answer-revealed");
+  updateRevealButtons();
   if (document.getElementById("question-box").style.display === "none") {
     return;
   }
   const optionsContainer = document.getElementById("options");
   const buttons = optionsContainer.querySelectorAll("button");
   buttons[state.currentQuestion.correct_index].classList.add("correct");
+}
+function hideAnswer() {
+  if (!state.answerRevealed) {
+    return;
+  }
+  state.answerRevealed = false;
+  const questionArrayIndex = getCurrentQuestionArrayIndex();
+  const wasSkipped = state.questionResults[questionArrayIndex] === SKIPPED;
+  if (wasSkipped) {
+    state.questionResults[questionArrayIndex] = UNANSWERED;
+    saveStats();
+  }
+  const answeredCorrectly = state.questionResults[questionArrayIndex] === CORRECT;
+  state.optionButtons.forEach((btn) => {
+    btn.classList.remove("correct");
+    if (!answeredCorrectly && !btn.classList.contains("wrong")) {
+      btn.disabled = false;
+    }
+  });
+  document.body.classList.remove("answer-revealed");
+  updateRevealButtons();
+}
+function toggleAnswer() {
+  if (state.answerRevealed) {
+    hideAnswer();
+  } else {
+    revealAnswer();
+  }
 }
 async function rateFSRS(rating) {
   if (!state.answerRevealed) {
@@ -4462,7 +4513,9 @@ function setQuizTitle(title) {
   });
 }
 function renderQuestion(questionText, question) {
+  state.answerRevealed = false;
   document.body.classList.remove("answer-revealed");
+  updateRevealButtons();
   questionText.innerHTML = renderMarkdown(question.question, state.mathReady);
   if (state.srs) {
     updateSRSCounts();
@@ -5512,7 +5565,7 @@ function exitPseudoFullscreen() {
 // frontend/src/ui/events.js
 function initializeEvents() {
   document.querySelectorAll(".reveal-button").forEach((button) => {
-    button.addEventListener("click", revealAnswer);
+    button.addEventListener("click", toggleAnswer);
   });
   document.querySelectorAll(".timer-toggle-button").forEach((button) => {
     button.addEventListener("click", toggleTimer);
@@ -5642,7 +5695,7 @@ function initializeEvents() {
     if (key === "enter" || key == " ") {
       e.preventDefault();
       if (!state.answerRevealed) {
-        revealAnswer();
+        toggleAnswer();
       } else if (state.srs) {
         await rateFSRS(3);
         nextQuestion();
@@ -5675,7 +5728,7 @@ function initializeEvents() {
     const x = e.clientX - rect.left;
     if (x > rect.width * 0.7) {
       if (!state.answerRevealed) {
-        revealAnswer();
+        toggleAnswer();
       } else {
         if (state.srs) {
           await rateFSRS(3);

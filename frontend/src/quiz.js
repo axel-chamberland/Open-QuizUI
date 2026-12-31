@@ -444,6 +444,18 @@ export async function handleAnswer(index, button) {
   }
 }
 
+export function updateRevealButtons() {
+  const revealed = state.answerRevealed;
+  const label = revealed ? "Hide answer" : "Reveal answer";
+  const icon = revealed ? "#icon-hide" : "#icon-reveal";
+
+  document.querySelectorAll(".reveal-button").forEach((button) => {
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.querySelector("use")?.setAttribute("href", icon);
+  });
+}
+
 export function revealAnswer() {
   state.answerRevealed = true;
 
@@ -457,6 +469,7 @@ export function revealAnswer() {
   }
 
   document.body.classList.add("answer-revealed");
+  updateRevealButtons();
 
   if (document.getElementById("question-box").style.display === "none") {
     return;
@@ -467,6 +480,44 @@ export function revealAnswer() {
   const buttons = optionsContainer.querySelectorAll("button");
 
   buttons[state.currentQuestion.correct_index].classList.add("correct");
+}
+
+export function hideAnswer() {
+  if (!state.answerRevealed) {
+    return;
+  }
+
+  state.answerRevealed = false;
+
+  const questionArrayIndex = getCurrentQuestionArrayIndex();
+  const wasSkipped = state.questionResults[questionArrayIndex] === SKIPPED;
+
+  if (wasSkipped) {
+    state.questionResults[questionArrayIndex] = UNANSWERED;
+    saveStats();
+  }
+
+  const answeredCorrectly =
+    state.questionResults[questionArrayIndex] === CORRECT;
+
+  state.optionButtons.forEach((btn) => {
+    btn.classList.remove("correct");
+
+    if (!answeredCorrectly && !btn.classList.contains("wrong")) {
+      btn.disabled = false;
+    }
+  });
+
+  document.body.classList.remove("answer-revealed");
+  updateRevealButtons();
+}
+
+export function toggleAnswer() {
+  if (state.answerRevealed) {
+    hideAnswer();
+  } else {
+    revealAnswer();
+  }
 }
 
 export async function rateFSRS(rating) {
@@ -502,7 +553,9 @@ export function setQuizTitle(title) {
 }
 
 export function renderQuestion(questionText, question) {
+  state.answerRevealed = false;
   document.body.classList.remove("answer-revealed");
+  updateRevealButtons();
   questionText.innerHTML = renderMarkdown(question.question, state.mathReady);
 
   if (state.srs) {

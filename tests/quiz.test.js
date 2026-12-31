@@ -5,8 +5,10 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 
 import {
   handleAnswer,
+  hideAnswer,
   revealAnswer,
   setQuizTitle,
+  toggleAnswer,
 } from "../frontend/src/quiz.js";
 
 vi.mock("../frontend/src/rendering/mcq.js", () => ({
@@ -443,6 +445,8 @@ describe("revealAnswer", () => {
     state.currentQuestion = state.quiz.questions[0];
 
     state.mode = "mcq";
+    state.answerRevealed = false;
+    state.optionButtons = [...document.querySelectorAll("#options button")];
 
     state.questionResults = [UNANSWERED];
 
@@ -468,6 +472,48 @@ describe("revealAnswer", () => {
     const buttons = document.querySelectorAll("#options button");
 
     expect(buttons[1].classList.contains("correct")).toBe(true);
+  });
+
+  it("toggles the reveal button icon and label", () => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<button class="reveal-button"><svg><use href="#icon-reveal"></use></svg></button>',
+    );
+
+    const button = document.querySelector(".reveal-button");
+
+    toggleAnswer();
+
+    expect(state.answerRevealed).toBe(true);
+    expect(button.getAttribute("aria-label")).toBe("Hide answer");
+    expect(button.title).toBe("Hide answer");
+    expect(button.querySelector("use").getAttribute("href")).toBe("#icon-hide");
+
+    toggleAnswer();
+
+    expect(state.answerRevealed).toBe(false);
+    expect(button.getAttribute("aria-label")).toBe("Reveal answer");
+    expect(button.title).toBe("Reveal answer");
+    expect(button.querySelector("use").getAttribute("href")).toBe(
+      "#icon-reveal",
+    );
+  });
+
+  it("restores an accidentally revealed question when hidden", () => {
+    revealAnswer();
+
+    expect(state.questionResults[0]).toBe(SKIPPED);
+    expect(document.querySelectorAll("#options button")[0].disabled).toBe(true);
+
+    hideAnswer();
+
+    expect(state.questionResults[0]).toBe(UNANSWERED);
+    expect(document.body.classList.contains("answer-revealed")).toBe(false);
+    expect(
+      [...document.querySelectorAll("#options button")].every(
+        (button) => !button.disabled && !button.classList.contains("correct"),
+      ),
+    ).toBe(true);
   });
 });
 
