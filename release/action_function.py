@@ -119,7 +119,7 @@ class Action:
             default=False,
             title="Render LaTeX",
             description=(
-                "Disabled by default for privacy. Render LaTeX math with MathJax "
+                "Disabled by default. Render LaTeX math with MathJax "
                 "(mathjax@3) via the jsDelivr CDN. Requires Internet access to load it. "
                 "When disabled or offline, TeX expressions are displayed as plain text."
             ),
@@ -268,7 +268,7 @@ class Action:
             default=False,
             title="Render LaTeX",
             description=(
-                "Disabled by default for privacy. Render LaTeX math with MathJax "
+                "Disabled by default. Render LaTeX math with MathJax "
                 "(mathjax@3) via the jsDelivr CDN. Requires Internet access to load it. "
                 "When disabled or offline, TeX expressions are displayed as plain text."
             ),
