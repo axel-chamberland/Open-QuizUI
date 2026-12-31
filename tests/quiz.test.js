@@ -477,7 +477,7 @@ describe("revealAnswer", () => {
   it("toggles the reveal button icon and label", () => {
     document.body.insertAdjacentHTML(
       "beforeend",
-      '<button class="reveal-button"><svg><use href="#icon-reveal"></use></svg></button>',
+      '<button class="reveal-button"><svg class="lucide lucide-eye"></svg></button>',
     );
 
     const button = document.querySelector(".reveal-button");
@@ -487,16 +487,14 @@ describe("revealAnswer", () => {
     expect(state.answerRevealed).toBe(true);
     expect(button.getAttribute("aria-label")).toBe("Hide answer");
     expect(button.title).toBe("Hide answer");
-    expect(button.querySelector("use").getAttribute("href")).toBe("#icon-hide");
+    expect(button.querySelector("svg.lucide.lucide-eye-off")).not.toBeNull();
 
     toggleAnswer();
 
     expect(state.answerRevealed).toBe(false);
     expect(button.getAttribute("aria-label")).toBe("Reveal answer");
     expect(button.title).toBe("Reveal answer");
-    expect(button.querySelector("use").getAttribute("href")).toBe(
-      "#icon-reveal",
-    );
+    expect(button.querySelector("svg.lucide.lucide-eye")).not.toBeNull();
   });
 
   it("restores an accidentally revealed question when hidden", () => {

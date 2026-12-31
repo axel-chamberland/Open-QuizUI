@@ -417,26 +417,22 @@ describe("browser smoke", () => {
     const revealButton = page.locator("#flashcard-box .reveal-button");
 
     expect(await revealButton.getAttribute("aria-label")).toBe("Reveal answer");
-    expect(await revealButton.locator("use").getAttribute("href")).toBe(
-      "#icon-reveal",
-    );
+    expect(await revealButton.locator("svg.lucide.lucide-eye").count()).toBe(1);
 
     /* Clicking the eye reveals the answer and switches to the hide icon. */
     await revealButton.click();
     await visible(".flashcard-answer", "revealed answer");
     await visible(".flashcard-explanation", "revealed explanation");
     expect(await revealButton.getAttribute("aria-label")).toBe("Hide answer");
-    expect(await revealButton.locator("use").getAttribute("href")).toBe(
-      "#icon-hide",
-    );
+    expect(
+      await revealButton.locator("svg.lucide.lucide-eye-off").count(),
+    ).toBe(1);
 
     /* Clicking it again hides the answer without leaving the card. */
     await revealButton.click();
     expect(await page.locator(".flashcard-answer").isVisible()).toBe(false);
     expect(await revealButton.getAttribute("aria-label")).toBe("Reveal answer");
-    expect(await revealButton.locator("use").getAttribute("href")).toBe(
-      "#icon-reveal",
-    );
+    expect(await revealButton.locator("svg.lucide.lucide-eye").count()).toBe(1);
 
     await page.keyboard.press("Enter");
     await visible(".flashcard-answer", "revealed answer");
