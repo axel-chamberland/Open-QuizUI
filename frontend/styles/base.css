@@ -7,6 +7,26 @@
   font-family: inherit;
 }
 
+pre {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0.75em 0;
+  padding: 0.75em 1em;
+  overflow-x: auto;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  text-align: start;
+  color: var(--text, currentColor);
+  white-space: pre;
+}
+
+pre code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+
 body {
   background: var(--bg);
   display: flex;

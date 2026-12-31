@@ -227,3 +227,12 @@ def assert_json_equal(expected, actual, file):
     )
 
     assert expected == actual, f"Different questions in {file}:\n\n{diff}"
+
+
+@pytest.mark.parametrize("backend", [quiz_function, quiz_tool])
+def test_fenced_html_becomes_literal_code_with_language(backend):
+    html = backend._markdown_to_html("Read this:\n\n```html\n<svg>**text**</svg>\n```")
+    assert html == (
+        '<p>Read this:</p>\n<pre><code class="language-html">'
+        "&lt;svg&gt;**text**&lt;/svg&gt;\n</code></pre>"
+    )
