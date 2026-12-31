@@ -5613,11 +5613,6 @@ function hideAnswer() {
   }
   state.answerRevealed = false;
   const questionArrayIndex = getCurrentQuestionArrayIndex();
-  const wasSkipped = state.questionResults[questionArrayIndex] === SKIPPED;
-  if (wasSkipped) {
-    state.questionResults[questionArrayIndex] = UNANSWERED;
-    saveStats();
-  }
   const answeredCorrectly = state.questionResults[questionArrayIndex] === CORRECT;
   state.optionButtons.forEach((btn) => {
     btn.classList.remove("correct");

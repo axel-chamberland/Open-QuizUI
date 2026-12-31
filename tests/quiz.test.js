@@ -501,7 +501,7 @@ describe("revealAnswer", () => {
     );
   });
 
-  it("restores an accidentally revealed question when hidden", () => {
+  it("hides the answer without changing a skipped result", () => {
     revealAnswer();
 
     expect(state.questionResults[0]).toBe(SKIPPED);
@@ -509,7 +509,7 @@ describe("revealAnswer", () => {
 
     hideAnswer();
 
-    expect(state.questionResults[0]).toBe(UNANSWERED);
+    expect(state.questionResults[0]).toBe(SKIPPED);
     expect(document.body.classList.contains("answer-revealed")).toBe(false);
     expect(
       [...document.querySelectorAll("#options button")].every(
