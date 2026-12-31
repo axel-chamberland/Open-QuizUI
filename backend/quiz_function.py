@@ -516,7 +516,7 @@ def parse_quiz(
     # Parse questions
     # -------------------------
 
-    questions, question_lines = question_parser(lines)
+    questions, question_lines = question_parser(lines, question_pattern, choice_pattern)
 
     # -------------------------{CHOICE_PATTERN}
     # Attempt to Infer Title
