@@ -3,6 +3,7 @@ import { initializeEvents } from "./ui/events.js";
 import { loadAppData } from "./persistence/app_data.js";
 import { loadStats } from "./persistence/stats.js";
 import { loadMathJax } from "./shared/mathjax.js";
+import { initializeCodeBlocks } from "./shared/code_block.js";
 import { state } from "./state.js";
 import { initHeightReporting } from "./ui/reportHeight.js";
 import {
@@ -46,6 +47,7 @@ try {
 initializeState(quiz);
 
 state.srsQueueSize = appData.srsQueueSize;
+state.codeBlocks = appData.enableCodeBlocks !== false;
 
 /*
  * FSRS scheduler parameters.
@@ -70,6 +72,7 @@ async function initializeApp() {
 
   setQuizTitle(quiz.title);
   initializeEvents();
+  initializeCodeBlocks({ enabled: state.codeBlocks });
   initHeightReporting();
   updateQuestionCounts();
   updateQuestionNumbers();

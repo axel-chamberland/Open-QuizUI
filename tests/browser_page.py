@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.build import ACTION_FILE, ACTION_OUTPUT, build
+from backend.build import ACTION_FILE, ACTION_OUTPUT, THEMES, build
 
 build(ACTION_FILE, ACTION_OUTPUT)
 
@@ -35,9 +35,12 @@ sys.stdout.write(
     module.wrap_html(
         payload["quiz"],
         payload["enableMathJax"],
+        light_theme=THEMES["default_light"],
+        dark_theme=THEMES["default_dark"],
         default_mode=payload["mode"],
         request_retention=payload["requestRetention"],
         spaced_repetition_queue_size=payload["srsQueueSize"],
         enable_spaced_repetition=payload["srsOnLoad"],
+        enable_code_blocks=payload.get("enableCodeBlocks", True),
     )
 )

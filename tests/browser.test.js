@@ -185,6 +185,27 @@ const correctionsData = {
 
 const correctionsHtml = generateHTML(correctionsData);
 
+const codeBlockData = {
+  enableMathJax: false,
+  mode: "mcq",
+  srsQueueSize: 20,
+  requestRetention: 0.9,
+  srsOnLoad: false,
+  quiz: {
+    title: "Browser smoke code block",
+    questions: [
+      {
+        question:
+          '<p>Read this code:</p>\n<pre><code class="language-html">&lt;svg viewBox=&quot;0 0 10 10&quot;&gt;&lt;circle cx=&quot;5&quot; cy=&quot;5&quot; r=&quot;4&quot;/&gt;&lt;/svg&gt;\n</code></pre>',
+        options: ["wrong", "right"],
+        correct_index: 1,
+      },
+    ],
+  },
+};
+
+const codeBlockHtml = generateHTML(codeBlockData);
+
 const browser = await chromium.launch();
 const errors = [];
 
@@ -693,6 +714,94 @@ describe("browser smoke", () => {
 
     expect(standalone).toEqual({ embedded: false, maxHeight: "none" });
   }, 60_000);
+
+  it("renders code blocks with the CDN component and an optional preview", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "openquizui-code-block-"));
+
+    writeFileSync(join(directory, "quiz.html"), codeBlockHtml);
+
+    await page.goto(`file://${join(directory, "quiz.html")}`);
+    await visible("#question", "question box");
+
+    const block = page.locator(".code-block-shell code-block").first();
+
+    await block.waitFor({ state: "visible", timeout: 15_000 });
+
+    expect(await block.getAttribute("language")).toBe("html");
+    expect(await block.getAttribute("show-lines")).toBe("");
+    expect(await block.locator(".label").innerText()).toBe("HTML");
+    expect(await block.locator(".header-actions button").count()).toBe(2);
+    expect(
+      await block
+        .locator(".header-actions .copy-button:not(.preview-button)")
+        .locator("svg.lucide-copy")
+        .count(),
+    ).toBe(1);
+    expect(
+      await block.locator(".preview-button").getAttribute("aria-label"),
+    ).toBe("Preview code");
+    expect(await block.locator(".preview-button svg.lucide-eye").count()).toBe(
+      1,
+    );
+    expect(
+      await page.evaluate(
+        () => document.querySelectorAll("#question svg").length,
+      ),
+    ).toBe(0);
+
+    await block.locator(".preview-button").click();
+
+    const preview = block.locator("iframe.code-block-preview");
+
+    await preview.waitFor({ state: "visible" });
+    expect(await preview.getAttribute("sandbox")).toBe("allow-same-origin");
+    expect(await block.locator(".code-container").isHidden()).toBe(true);
+    expect(await preview.contentFrame().locator("svg circle").count()).toBe(1);
+    expect(
+      await block.locator(".preview-button").getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      await block.locator(".preview-button svg.lucide-eye-off").count(),
+    ).toBe(1);
+
+    await block.locator(".preview-button").click();
+    expect(await preview.isHidden()).toBe(true);
+    expect(await block.locator(".preview-button svg.lucide-eye").count()).toBe(
+      1,
+    );
+    expect(await page.locator("#question").innerText()).toContain(
+      "Read this code:",
+    );
+  });
+
+  it("falls back to plain code blocks when the CDN fails", async () => {
+    const directory = mkdtempSync(
+      join(tmpdir(), "openquizui-code-block-offline-"),
+    );
+    const fallbackPage = await browser.newPage();
+
+    writeFileSync(join(directory, "quiz.html"), codeBlockHtml);
+    await fallbackPage.route("**/@profpowell/code-block**", (route) =>
+      route.abort(),
+    );
+
+    try {
+      await fallbackPage.goto(`file://${join(directory, "quiz.html")}`);
+      await fallbackPage.locator("#question").waitFor({ state: "visible" });
+      await fallbackPage.waitForTimeout(500);
+
+      expect(await fallbackPage.locator(".code-block-shell").count()).toBe(0);
+      expect(await fallbackPage.locator("code-block").count()).toBe(0);
+      expect(
+        await fallbackPage.locator("#question pre code").textContent(),
+      ).toContain("<svg");
+      expect(
+        await fallbackPage.locator("pre[data-code-block-pending]").count(),
+      ).toBe(0);
+    } finally {
+      await fallbackPage.close();
+    }
+  });
 
   it("offers each page's documentation in its own menu", async () => {
     const directory = mkdtempSync(join(tmpdir(), "openquizui-docs-"));

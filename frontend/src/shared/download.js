@@ -15,6 +15,7 @@ export function downloadQuizHTML() {
   const appData = {
     mode: state.mode,
     enableMathJax: state.mathReady,
+    enableCodeBlocks: state.codeBlocks,
     quiz: { ...state.quiz, questions },
     // srs appdata
     srsOnLoad: state.srs,

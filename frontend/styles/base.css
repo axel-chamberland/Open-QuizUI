@@ -27,6 +27,54 @@ pre code {
   line-height: 1.5;
 }
 
+.code-block-shell {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0.75em 0;
+}
+
+.code-block-shell code-block {
+  display: block;
+  --cb-margin: 0;
+  --cb-bg: var(--bg);
+  --cb-code-bg: var(--bg);
+  --cb-header-bg: var(--btn);
+  --cb-text-color: var(--text);
+  --cb-label-color: color-mix(in srgb, currentColor 70%, transparent);
+  --cb-filename-color: var(--text);
+  --cb-border-color: color-mix(in srgb, currentColor 25%, transparent);
+  --cb-button-bg: var(--btn);
+  --cb-button-color: var(--text);
+  --cb-button-border: var(--cb-border-color);
+  --cb-button-padding: 0;
+  --cb-button-radius: 0.25rem;
+  --cb-button-hover-bg: color-mix(in srgb, currentColor 10%, var(--btn));
+  --cb-button-hover-border: var(--cb-border-color);
+  --cb-button-hover-color: var(--text);
+  --cb-action-button-hover-bg: color-mix(
+    in srgb,
+    currentColor 10%,
+    transparent
+  );
+  --cb-focus-color: var(--border);
+  --cb-line-numbers-bg: color-mix(in srgb, currentColor 4%, transparent);
+  --cb-line-numbers-color: color-mix(in srgb, currentColor 45%, transparent);
+  --cb-expand-bg: var(--btn);
+  --cb-expand-color: var(--text);
+  --cb-expand-hover-bg: color-mix(in srgb, currentColor 10%, var(--btn));
+  --cb-scrollbar-track: transparent;
+  --cb-scrollbar-thumb: color-mix(in srgb, currentColor 25%, transparent);
+  --cb-comment: color-mix(in srgb, #868e96 80%, currentColor);
+  --cb-keyword: color-mix(in srgb, #e03131 72%, currentColor);
+  --cb-number: color-mix(in srgb, #d9480f 72%, currentColor);
+  --cb-string: color-mix(in srgb, #2b8a3e 72%, currentColor);
+  --cb-function: color-mix(in srgb, #9c36b5 72%, currentColor);
+  --cb-attribute: color-mix(in srgb, #d9480f 72%, currentColor);
+  --cb-meta: color-mix(in srgb, #d9480f 72%, currentColor);
+  --cb-builtin: color-mix(in srgb, #e03131 72%, currentColor);
+  --cb-tag: color-mix(in srgb, #e03131 72%, currentColor);
+}
+
 body {
   background: var(--bg);
   display: flex;
